@@ -24,7 +24,7 @@ const COLS = `l.id::text, l.title, l.description, l.price_cents, l.price_type, l
 
 /** Active listings visible on the site. `visibleIds` limits a site with its own category roots. */
 export async function findListings(site: Site, visibleIds: number[], f: Filter) {
-  const where = [`l.status = 'active'`, `(not l.site_only or l.site_id = $1)`]
+  const where = [`l.status = 'active'`, `l.expires_at > now()`, `(not l.site_only or l.site_id = $1)`]
   const params: unknown[] = [site.id]
   const add = (sql: string, v: unknown) => { params.push(v); where.push(sql.replace('?', `$${params.length}`)) }
   if (site.category_paths.length) add('l.category_id = any(?)', visibleIds)
@@ -51,12 +51,18 @@ export async function findListings(site: Site, visibleIds: number[], f: Filter) 
   return { rows, total }
 }
 
-export type ListingFull = ListingRow & { status: string; site_only: boolean; seller_name: string; seller_since: string }
+export type ListingFull = ListingRow & {
+  status: string; site_only: boolean; user_id: string; seller_name: string; seller_since: string
+  photos: { url: string; width: number | null; height: number | null }[]
+}
 
 export async function getListing(id: string): Promise<ListingFull | null> {
   if (!/^\d{1,18}$/.test(id)) return null
   const [row] = await q<ListingFull>(
-    `select ${COLS}, l.status, l.site_only, u.name as seller_name, u.created_at as seller_since
+    `select ${COLS}, case when l.status = 'active' and l.expires_at <= now() then 'expired' else l.status end as status,
+            l.site_only, l.user_id, u.name as seller_name, u.created_at as seller_since,
+            coalesce((select json_agg(json_build_object('url', p.url, 'width', p.width, 'height', p.height) order by p.sort)
+                        from listing_photos p where p.listing_id = l.id), '[]') as photos
        from listings l join categories c on c.id = l.category_id join users u on u.id = l.user_id
       where l.id = $1`, [id])
   return row ?? null
@@ -64,7 +70,7 @@ export async function getListing(id: string): Promise<ListingFull | null> {
 
 export async function cities(site: Site) {
   const rows = await q<{ city: string }>(
-    `select city from listings where status = 'active' and city is not null and (not site_only or site_id = $1)
+    `select city from listings where status = 'active' and expires_at > now() and city is not null and (not site_only or site_id = $1)
       group by city order by count(*) desc, city`, [site.id])
   return rows.map(r => r.city)
 }

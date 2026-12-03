@@ -26,6 +26,21 @@ npm run dev             # http://localhost:3000
 `npm start` runs the migrations, then the seed, then `next start`. Sites and categories are upserted,
 and demo listings are inserted only when the table is empty. Postgres is on the private network only.
 
+## Accounts and posting
+
+- **Login**: an e-mailed one-time link (`/sisene`, 15 min). The link opens a confirm page and the button
+  logs in (POST), so mail scanners cannot use up the token. Google login appears when
+  `GOOGLE_CLIENT_ID/SECRET` are set. Sessions are random tokens in an httpOnly cookie, stored as sha256.
+- **Phone check** before the first listing: SMS code (6 digits, 10 min, 5 tries). There is no SMS provider
+  yet, so only `AUTH_DEMO=1` can verify phones (the code is shown on screen).
+- **Posting** (`/lisa`, edit with `/lisa?id=`): category → title → photos → description and category fields →
+  price. Photos go to `/api/uploads`, are re-encoded to WebP (1600 px plus a 480×360 thumbnail, which also
+  drops EXIF/GPS) and stored in the bucket; `/p/<id>-l.webp` serves them.
+- **My listings** (`/minu`): renew for 30 days, take down, publish again, name and phone.
+- **Limits**: 5 login mails per address per hour (20 per IP), 5 SMS per hour, 120 uploads per hour,
+  20 new listings per day. There is also a honeypot field.
+- `AUTH_DEMO=1` is for the Railway test URL only. Remove it before a real domain goes live.
+
 ## Add-on modes
 
 | Mode | How |

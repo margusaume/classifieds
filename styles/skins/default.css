@@ -21,6 +21,10 @@ html[data-skin] {
   --k-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.08);
   --k-banner-bg: #FFF4D6;
   --k-banner: #7A4B00;
+  --k-danger: #C0262D;            /* form errors (5.6:1 on white) */
+  --k-danger-soft: #FDECEC;
+  --k-warn: #8A5A00;
+  --k-warn-soft: #FFF4D6;
 
   /* Category tints: icon squares and photo placeholders (one per top category). */
   --k-tint-vehicles-bg: #E1F2FD;    --k-tint-vehicles: #0070A8;
@@ -88,6 +92,10 @@ html[data-skin] body {
     --k-shadow-hover: none;
     --k-banner-bg: #3A2A0A;
     --k-banner: #FFCF70;
+    --k-danger: #FF6B6B;
+    --k-danger-soft: #3A1214;
+    --k-warn: #FFCF70;
+    --k-warn-soft: #3A2A0A;
     --k-tint-vehicles-bg: #0B2A40;    --k-tint-vehicles: #5AC8FA;
     --k-tint-property-bg: #3A2A0A;    --k-tint-property: #FFB340;
     --k-tint-electronics-bg: #241D4D; --k-tint-electronics: #A99BFF;

@@ -8,7 +8,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params
   if (!/^\d{1,18}$/.test(id)) return Response.json({ error: 'not found' }, { status: 404 })
   const [row] = await q<{ phone: string | null }>(
-    `select u.phone from listings l join users u on u.id = l.user_id where l.id = $1 and l.status = 'active'`, [id])
+    `select u.phone from listings l join users u on u.id = l.user_id where l.id = $1 and l.status = 'active' and l.expires_at > now()`, [id])
   if (!row?.phone) return Response.json({ error: 'not found' }, { status: 404 })
   return Response.json({ phone: row.phone }, { headers: { 'Cache-Control': 'no-store' } })
 }

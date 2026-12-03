@@ -18,7 +18,7 @@ export const getCategories = cache(async (site: Site) => {
   const rows = await q<Omit<Category, 'children' | 'count'>>('select * from categories order by sort, id')
   const counts = await q<{ category_id: number; n: number }>(
     `select category_id, count(*)::int n from listings
-      where status = 'active' and (not site_only or site_id = $1) group by category_id`, [site.id])
+      where status = 'active' and expires_at > now() and (not site_only or site_id = $1) group by category_id`, [site.id])
   const byId = new Map<number, Category>(rows.map(r => [r.id, { ...r, children: [], count: 0 }]))
   for (const c of byId.values()) {
     if (c.parent_id != null) {

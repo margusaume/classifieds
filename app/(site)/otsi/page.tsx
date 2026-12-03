@@ -29,7 +29,7 @@ export default async function SearchPage({ searchParams }: Props) {
   if (query) {
     const ids = await sql<{ category_id: number; n: number }>(
       `select category_id, count(*)::int n from listings l
-        where status = 'active' and (not site_only or site_id = $1)
+        where status = 'active' and expires_at > now() and (not site_only or site_id = $1)
           and (search @@ websearch_to_tsquery('simple', $2) or title ilike '%' || $2 || '%' or similarity(title, $2) > 0.3)
         group by category_id`, [site.id, query])
     for (const { category_id, n } of ids) {

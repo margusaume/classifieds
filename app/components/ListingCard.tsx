@@ -3,6 +3,7 @@ import { formatPrice, timeAgo } from '@/lib/format'
 import { t, type Lang } from '@/lib/i18n'
 import { listingUrl, type ListingRow } from '@/lib/listings'
 import { topOf, type Category } from '@/lib/categories'
+import { thumbUrl } from '@/lib/photos'
 
 export function ListingCard({ l, lang, byId, target }: {
   l: ListingRow; lang: Lang; byId: Map<number, Category>; target?: '_top' | '_blank'
@@ -13,7 +14,7 @@ export function ListingCard({ l, lang, byId, target }: {
     <a className="k-card" href={listingUrl(l)} target={target}>
       <div className={`k-ph t-${top?.tint ?? 'none'}`}>
         {l.photo_url
-          ? <img src={l.photo_url} alt="" loading="lazy" />
+          ? <img src={thumbUrl(l.photo_url)} alt="" loading="lazy" />
           : <CategoryIcon name={top?.icon} size={44} />}
         {l.price_type === 'free' && <span className="k-badge">{t(lang, 'free')}</span>}
       </div>

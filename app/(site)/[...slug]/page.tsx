@@ -1,13 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { ChevronDown, Eye, Flag, MapPin, MessageCircle, Clock } from 'lucide-react'
+import { ChevronDown, Eye, Flag, MapPin, MessageCircle, Clock, Pencil } from 'lucide-react'
 import { getContext } from '@/lib/site'
 import { fieldsOf, getCategories, subtreeIds, topOf, trail, type Category } from '@/lib/categories'
 import { cities, findListings, getListing, listingUrl, type ListingFull } from '@/lib/listings'
 import { formatDate, formatNumber, formatPrice, timeAgo } from '@/lib/format'
 import { pick, t, type Key, type Lang } from '@/lib/i18n'
 import { q } from '@/lib/db'
+import { getUser } from '@/lib/auth'
+import { thumbUrl } from '@/lib/photos'
 import { CategoryIcon } from '../../components/CategoryIcon'
 import { ListingCard } from '../../components/ListingCard'
 import { PhoneButton } from '../../components/PhoneButton'
@@ -25,11 +27,14 @@ async function resolve(slug: string[]) {
   const m = slug[slug.length - 1]?.match(/-(\d+)$/) ?? slug[slug.length - 1]?.match(/^(\d+)$/)
   if (!m) return null
   const listing = await getListing(m[1])
-  if (!listing || listing.status !== 'active') return null
+  if (!listing) return null
+  // Expired or taken-down listings stay visible to their owner only (with a notice).
+  const isOwner = (await getUser())?.id === listing.user_id
+  if (listing.status !== 'active' && !isOwner) return null
   if (listing.site_only && listing.site_id !== site.id) return null
   const lc = cats.byId.get(listing.category_id)
   if (!lc || !cats.byPath.has(lc.path)) return null // not part of this site's view
-  return { kind: 'listing' as const, site, lang, cats, listing, category: lc }
+  return { kind: 'listing' as const, site, lang, cats, listing, category: lc, isOwner }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -165,9 +170,9 @@ async function CategoryView({ site, lang, cats, category, sp }: {
 
 const COND: Record<string, Key> = { new: 'cond_new', like_new: 'cond_like_new', used: 'cond_used', for_parts: 'cond_for_parts' }
 
-async function ListingView({ site, lang, cats, listing, category }: {
+async function ListingView({ site, lang, cats, listing, category, isOwner }: {
   site: Awaited<ReturnType<typeof getContext>>['site']; lang: Lang
-  cats: Awaited<ReturnType<typeof getCategories>>; listing: ListingFull; category: Category
+  cats: Awaited<ReturnType<typeof getCategories>>; listing: ListingFull; category: Category; isOwner: boolean
 }) {
   const top = topOf(category)
   const fields = fieldsOf(category)
@@ -180,7 +185,7 @@ async function ListingView({ site, lang, cats, listing, category }: {
   })
   const [{ rows: similar }] = await Promise.all([
     findListings(site, cats.visibleIds, { categoryIds: [listing.category_id], limit: 5 }),
-    q('update listings set views = views + 1 where id = $1', [listing.id]),
+    isOwner ? null : q('update listings set views = views + 1 where id = $1', [listing.id]),
   ])
   const more = similar.filter(s => s.id !== listing.id).slice(0, 4)
   const initials = listing.seller_name.split(/\s+/).map(w => w[0]).join('').slice(0, 2)
@@ -189,11 +194,35 @@ async function ListingView({ site, lang, cats, listing, category }: {
       <Crumbs c={category} lang={lang} last />
       <div className="k-detail">
         <div className="k-stack" style={{ gap: 24 }}>
-          <div className="k-gallery">
-            <div className={`k-ph t-${top.tint}`}>
-              {listing.photo_url ? <img src={listing.photo_url} alt={listing.title} /> : <CategoryIcon name={top.icon} size={80} />}
+          {isOwner && (
+            <div className="k-owner-bar">
+              {listing.status !== 'active' && <b>{t(lang, `st_${listing.status}` as Key)}</b>}
+              <Link className="k-btn k-btn--sm" href="/minu">{t(lang, 'my_listings')}</Link>
+              {listing.status !== 'removed' && <Link className="k-btn k-btn--sm" href={`/lisa?id=${listing.id}`}><Pencil size={16} aria-hidden />{t(lang, 'edit')}</Link>}
             </div>
-          </div>
+          )}
+          {listing.photos.length > 0 ? (
+            <div className="k-gallery">
+              <div className="k-slides">
+                {listing.photos.map((p, i) => (
+                  <div className="k-slide" id={`foto-${i + 1}`} key={p.url}>
+                    <img src={p.url} alt={i === 0 ? listing.title : ''} width={p.width ?? undefined} height={p.height ?? undefined} loading={i === 0 ? 'eager' : 'lazy'} />
+                  </div>
+                ))}
+              </div>
+              {listing.photos.length > 1 && (
+                <nav className="k-thumbs" aria-label={t(lang, 'photos')}>
+                  {listing.photos.map((p, i) => (
+                    <a key={p.url} href={`#foto-${i + 1}`}><img src={thumbUrl(p.url)} alt={`${i + 1}`} loading="lazy" /></a>
+                  ))}
+                </nav>
+              )}
+            </div>
+          ) : (
+            <div className="k-gallery">
+              <div className={`k-ph t-${top.tint}`}><CategoryIcon name={top.icon} size={80} /></div>
+            </div>
+          )}
           <div className="k-stack">
             <h1>{listing.title}</h1>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

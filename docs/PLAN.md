@@ -77,15 +77,18 @@ business seller accounts and bulk feeds, price history, a map view, and a mobile
 
 ## Phases (one small, checkable step at a time)
 
-Status 2026-12-03: phases 1–3 are done with demo data. Phase 6 is shown as a demo:
-`/demo` (widget), `/api/v1/listings` and the "View: kava turg" switch on the test URL.
+Status 2026-12-03: phases 1–4 are done. Phase 6 is shown as a demo: `/demo` (widget),
+`/api/v1/listings` and the "View: kava turg" switch on the test URL.
+Phase 4 runs in **demo mode** on the test URL (`AUTH_DEMO=1`): the login link and the SMS code are
+shown on screen. Before launch it needs: Resend + a verified kuuluta.ee sending domain, an SMS provider
+(e.g. Messente), and a Google OAuth client.
 
 1. **Skeleton**: Next.js app, `/api/health`, DB connection, migrations runner, deploy to Railway
    URL. *Check:* the Railway URL shows "ok, db connected".
 2. **Data model**: sites, categories (+ fields), listings, photos, users, messages, reports.
    Seed the EE category tree. *Check:* the category tree renders.
 3. **Browse + listing pages** (read-only, with test data). *Check:* category → listing on a phone.
-4. **Accounts + post a listing + photos**. *Check:* post a real listing end to end.
+4. **Accounts + post a listing + photos** ✅. *Check:* post a real listing end to end.
 5. **Messages + moderation + admin**.
 6. **Add-on mode A + widget B** on one host site (pick one: forum or tvguide).
 7. **kuuluta.ee launch**, then LV/LT.

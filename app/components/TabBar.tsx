@@ -1,9 +1,9 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, LayoutGrid, Plus, Search } from 'lucide-react'
+import { Home, LayoutGrid, Plus, Search, UserRound } from 'lucide-react'
 
-export function TabBar({ labels }: { labels: { home: string; categories: string; post: string; search: string } }) {
+export function TabBar({ labels }: { labels: { home: string; categories: string; post: string; search: string; account: string } }) {
   const path = usePathname()
   const cur = (href: string) => (href === '/' ? path === '/' : path.startsWith(href)) ? 'page' : undefined
   return (
@@ -12,6 +12,7 @@ export function TabBar({ labels }: { labels: { home: string; categories: string;
       <Link href="/kategooriad" aria-current={cur('/kategooriad')}><LayoutGrid size={22} strokeWidth={1.5} aria-hidden /><span>{labels.categories}</span></Link>
       <Link href="/lisa" className="k-tab-post" aria-current={cur('/lisa')}><span><Plus size={20} strokeWidth={2} aria-hidden /></span><span>{labels.post}</span></Link>
       <Link href="/otsi" aria-current={cur('/otsi')}><Search size={22} strokeWidth={1.5} aria-hidden /><span>{labels.search}</span></Link>
+      <Link href="/minu" aria-current={cur('/minu') ?? cur('/sisene')}><UserRound size={22} strokeWidth={1.5} aria-hidden /><span>{labels.account}</span></Link>
     </nav>
   )
 }

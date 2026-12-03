@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { Inter } from 'next/font/google'
-import { Plus, Tag } from 'lucide-react'
+import { Plus, Tag, UserRound } from 'lucide-react'
 import '@/styles/skins/default.css'
 import '@/styles/skins/kava.css'
 import '../globals.css'
 import { getContext } from '@/lib/site'
 import { t } from '@/lib/i18n'
+import { getUser } from '@/lib/auth'
 import { SearchBox } from '../components/SearchBox'
 import { LangSwitch, SiteSwitch } from '../components/Switches'
 import { TabBar } from '../components/TabBar'
@@ -30,6 +31,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { site, lang, sites, isDemoHost } = await getContext()
+  const user = await getUser()
   const isAddon = site.category_paths.length > 0
   return (
     <html lang={lang} data-skin={site.skin} className={inter.variable}>
@@ -57,6 +59,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
             <div className="k-header-actions">
               <LangSwitch lang={lang} />
+              <Link href={user ? '/minu' : '/sisene'} className="k-btn k-btn--ghost k-hide-mobile">
+                <UserRound size={18} strokeWidth={1.8} aria-hidden />{user ? t(lang, 'my_listings') : t(lang, 'login')}
+              </Link>
               <Link href="/lisa" className="k-btn k-btn--accent k-hide-mobile"><Plus size={18} strokeWidth={2} aria-hidden />{t(lang, 'post')}</Link>
             </div>
           </div>
@@ -73,7 +78,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </nav>
           </div>
         </footer>
-        <TabBar labels={{ home: t(lang, 'home'), categories: t(lang, 'categories'), post: t(lang, 'post_short'), search: t(lang, 'search') }} />
+        <TabBar labels={{ home: t(lang, 'home'), categories: t(lang, 'categories'), post: t(lang, 'post_short'), search: t(lang, 'search'), account: user ? t(lang, 'my_account') : t(lang, 'login') }} />
       </body>
     </html>
   )
