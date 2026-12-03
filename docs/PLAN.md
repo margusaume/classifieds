@@ -72,9 +72,13 @@ business seller accounts and bulk feeds, price history, a map view, and a mobile
 - GitHub: `margusaume/classifieds` (empty, cloned to `c:\Users\Admin\projects\classifieds`)
 - Railway project **classifieds** (`d5282787-aa45-40d9-a9be-7c35d326a315`), production env
   - `Postgres`: running, **private network only** (no public URL; use `railway ssh` or a tunnel)
-  - the app service is not created yet; it is created with the first deploy
+  - `web`: the Next.js app, deploys on every push to `main`
+    (test URL https://web-production-31311994.up.railway.app)
 
 ## Phases (one small, checkable step at a time)
+
+Status 2026-12-03: phases 1–3 are done with demo data. Phase 6 is shown as a demo:
+`/demo` (widget), `/api/v1/listings` and the "View: kava turg" switch on the test URL.
 
 1. **Skeleton**: Next.js app, `/api/health`, DB connection, migrations runner, deploy to Railway
    URL. *Check:* the Railway URL shows "ok, db connected".
