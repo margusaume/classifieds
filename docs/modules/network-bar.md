@@ -1,14 +1,15 @@
-# Module: network bar + account control (v3, 2026-12-03)
+# Module: network bar + account control (v4, 2026-12-03)
 
 Two shared pieces that must look **identical on every site in the network**:
 
-1. **Network bar** — the thin dark strip at the very top of every page. Site links only.
+1. **Network bar** — the thin dark strip at the very top of every page. Site links only. Under it,
+   while the admin switches it on, a full-width **notice** strip ("Testversioon …", see "Notice").
 2. **Account control** — the login button / user menu. It is **not** in the bar: it sits in each
    site's own header row, on the same line as the site's logo, because each site has its own
    login and session.
 
 This file is the single source of truth for look, markup and behaviour (the list itself lives in the
-tvguide admin, see "Where the list comes from"). Change it here first, then on every site. Other repos keep
+tvguide admin, see "Where the list comes from"; so does the notice, see "Notice"). Change it here first, then on every site. Other repos keep
 only a pointer to this file (`docs/modules/network-bar.md` → "see margusaume/classifieds").
 
 Reference implementation: kuuluta.ee (`margusaume/classifieds`): `lib/network.ts`,
@@ -17,19 +18,19 @@ CSS `.k-net*` and `.k-acct*` in `app/globals.css`.
 
 ## Sites using it
 
-| Site | Repo | Bar "current" item | List loader (v3) |
+| Site | Repo | Bar "current" item | Loader v2 (list + notice) |
 |---|---|---|---|
-| kava.ee (+ other tvguide hosts) | margusaume/tvstart-tvguide | kava (bar switched OFF for now, see "Temporary: TEST tag") | to do |
+| kava.ee (+ other tvguide hosts) | margusaume/tvstart-tvguide | kava (bar switched OFF for now; never shows the notice, see "Notice") | to do |
 | foorumid.ee, arutelu.kanal.ee | margusaume/tvstart-discussions | foorumid | to do |
 | sport.kava.ee | margusaume/sport | sport | to do |
-| kuuluta.ee | margusaume/classifieds | kuuluta (kava turg → kava) | yes |
+| kuuluta.ee | margusaume/classifieds | kuuluta (kava turg → kava) | yes (notice in its own `.k-banner`) |
 | nutriscore.hei.ee | margusaume/tvstart-applications-nutriscore | toidukompass | to do |
-| app.tvstart.com | margusaume/tvstart-applications | apps | yes (PR #83) |
+| app.tvstart.com | margusaume/tvstart-applications | apps | yes (v1 PR #83, v2 PR #84) |
 | kuhuminna.kanal.ee | margusaume/event | kuhuminna | to do |
 | mangud.hei.ee | margusaume/games | mangud | to do |
 
-Every site also has the list loader `lib/network-bar-loader.mjs` (see "Where the list comes from");
-the last column says which ones have it already.
+Every site also has the loader `lib/network-bar-loader.mjs` v2 (see "Where the list comes from" and
+"Notice"); the last column says which ones have it already.
 
 ## 1. Network bar
 
@@ -50,7 +51,7 @@ Mängud sits before Äpid: Äpid is the catch-all "everything else" entry, so it
 
 Rules:
 - **Only these links.** No logo, no icons, no "tvguide"/"TV guide" extra item, no login, no account,
-  no avatar, no badge, nothing on the right side (exception for now: the temporary TEST tag below).
+  no avatar, no badge, nothing on the right side.
 - A site's own main menu (the header row under the bar) must **not** repeat a network item as its
   last entry (e.g. no "TV-kava" at the end of the foorumid / Toidukompass / Kuhu minna menus): the bar
   already links there.
@@ -93,23 +94,58 @@ const items = await loadNetworkBar(FALLBACK)   // [{ id, url, labels: { et, ru, 
 - Label for the page language; a missing label falls back to `en`, then `et`.
 - **Never fetch it in the browser**: the bar must be in the first HTML response.
 
-### Temporary: TEST tag
+### Notice (test version strip)
 
-While the bar is in testing, every site **except the tvguide hosts** shows a "TEST" tag at the bar's
-right end: inside `.k-net-wrap`, right after the `<nav class="k-net-sites">…</nav>` (not inside the
-nav, not a link):
+While the network is in testing, every site **except the tvguide hosts** shows a full-width strip
+right under the bar, e.g. "Testversioon — leht on arendamisel.". Switching it on/off and its texts
+(general text per language + optional per-site text) are edited in the **tvguide admin**
+(Sites → Network bar) and published in the same file, https://cdn.tv.ee/data/network/bar.json:
+
+```json
+"notice": {
+  "labels": { "et": "Testversioon — leht on arendamisel.", "ru": "…", "en": "…" },
+  "sites":  { "kuuluta": { "et": "Testversioon — kõik kuulutused on näidisandmed." } },
+  "hide_on": ["kava"]
+}
+```
+No `notice` key (or the admin switched it off) = no notice anywhere. `hide_on` lists network ids
+that never show it.
+
+Loader v2 (same file `lib/network-bar-loader.mjs`, copied verbatim), server-side, loaded together
+with the list:
+
+```js
+const notice = await loadNetworkNotice()              // the parsed notice, or null
+const text   = noticeText(notice, 'kuuluta', lang)    // string | null (use your own network id)
+```
+- `noticeText` order: the site's own text in `lang` → the general text in `lang` → the site's own
+  `et` → the general `et`.
+- It **fails hidden**: no file, a malformed notice, switched off, or the site id in `hide_on` → `null`,
+  and the site renders nothing (no empty strip).
+
+Markup, right after the bar's `.k-net` div (only when `text` is not null):
 
 ```html
-<span class="k-net-test" title="Test version">TEST</span>
+<div class="k-net-notice" role="note"><div class="k-net-notice-wrap">TEXT</div></div>
 ```
+
+CSS (copy verbatim; `html.dark` = the site's own dark-mode selector):
 
 ```css
-/* temporary: network bar is in testing (2026-12-03) */ .k-net-test { flex: none; margin-left: 12px; padding: 1px 6px; border-radius: 4px; background: #FF9F0A; color: #1D1D1F; font: 700 11px/16px Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: .04em; }
+/* network notice — full-width strip under the bar; text + on/off from the admin (bar.json notice). Do not restyle. */
+.k-net-notice { background: #FFF4D6; color: #5C4400; font: 500 13px/18px Inter, "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; border-bottom: 1px solid rgba(0,0,0,.06); }
+.k-net-notice-wrap { box-sizing: border-box; max-width: 1264px; margin: 0 auto; padding: 6px 32px; }
+@media (max-width: 700px) { .k-net-notice-wrap { padding: 6px 16px; } }
+html.dark .k-net-notice { background: #3A2E00; color: #FFE08A; border-bottom-color: rgba(255,255,255,.08); }
 ```
 
-The tvguide sites (kava.ee and the other tvguide hosts) have the bar switched **off** for now
-(tvstart-tvguide `lib/network.ts` `NETWORK_BAR_ON = false`, 2026-12-03, owner decision). Remove the
-tag (and this section) on every site when testing ends.
+The tvguide hosts (kava.ee and the other tvguide hosts) never show it: they don't read the file,
+their bar is switched **off** for now (tvstart-tvguide `lib/network.ts` `NETWORK_BAR_ON = false`,
+2026-12-03, owner decision), and `kava` is in `hide_on` by default.
+
+**kuuluta.ee exception:** it already has its own `.k-banner` row under the bar, so it renders the
+notice text inside that row (no second `.k-net-notice` strip). The row is left out when there is no
+text and no demo-host site switcher.
 
 ### Markup (use these class names on every site)
 
@@ -252,6 +288,8 @@ DARK .k-acct-pop hr { border-top-color: rgba(255,255,255,.10); }
 4. Signed out: "Logi sisse" pill at the far right of the header row; it returns to the current page.
 5. Signed in: avatar (+ badge if unread) + first name + caret; menu has the site items and "Logi välja" last.
 6. No site's own main menu ends with a duplicate "TV-kava" item.
+7. Notice: with the admin's notice on, the strip under the bar shows the text in the page language;
+   switched off (or the file unreachable) → no strip at all; the tvguide hosts never show it.
 
 ## Login (per site) — kuuluta.ee notes
 
@@ -277,6 +315,9 @@ back to each site.
 
 ## Changelog
 
+- v4 (2026-12-03): admin-controlled notice replaces the TEST tag: full-width "Testversioon …" strip
+  under the bar, text + on/off from the tvguide admin (`notice` in bar.json); loader v2 adds
+  `loadNetworkNotice()` + `noticeText()`; kuuluta shows it in its own `.k-banner`.
 - v3.1 (2026-12-03): temporary "TEST" tag at the bar's right end on every site except the tvguide
   hosts, which have the bar switched off for now.
 - v3 (2026-12-03): list moved to the tvguide admin (published to cdn.tv.ee/data/network/bar.json) +
