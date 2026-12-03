@@ -7,7 +7,7 @@ import { q } from './db'
 
 export type User = {
   id: string; email: string | null; name: string; phone: string | null
-  phone_verified_at: string | null; created_at: string
+  phone_verified_at: string | null; created_at: string; picture: string | null
 }
 
 const COOKIE = 'k_sid'
@@ -41,7 +41,7 @@ export const getUser = cache(async (): Promise<User | null> => {
   const token = (await cookies()).get(COOKIE)?.value
   if (!token) return null
   const [u] = await q<User>(
-    `select u.id, u.email, u.name, u.phone, u.phone_verified_at, u.created_at
+    `select u.id, u.email, u.name, u.phone, u.phone_verified_at, u.created_at, u.picture
        from sessions s join users u on u.id = s.user_id
       where s.token_hash = $1 and s.expires_at > now()`, [sha256(token)])
   return u ?? null

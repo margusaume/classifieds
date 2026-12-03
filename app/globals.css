@@ -343,3 +343,25 @@ body.k-embed { background: transparent; min-height: 0; }
 .k-status--removed::before { background: var(--k-danger); }
 .k-field > .k-pad { display: none; }
 @media (min-width: 600px) { .k-field > .k-pad { display: block; } }
+
+/* ── Network strip (docs/modules/network-bar.md) ───── */
+.k-net { background: var(--k-net-bg); color: var(--k-net-text); font: var(--k-caption); font-weight: 500; position: relative; z-index: 30; }
+.k-net .k-wrap { display: flex; align-items: center; gap: var(--k-s2); height: var(--k-net-h); }
+.k-net-sites { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin-left: -8px; min-width: 0; flex: 1; }
+.k-net-sites::-webkit-scrollbar { display: none; }
+.k-net-sites a { flex: none; padding: 4px 8px; border-radius: 6px; white-space: nowrap; transition: background var(--k-ease), color var(--k-ease); }
+.k-net-sites a:hover { background: var(--k-net-hover); color: var(--k-net-text-on); }
+.k-net-sites a[aria-current="page"] { color: var(--k-net-text-on); font-weight: 600; }
+.k-net-user { flex: none; display: flex; align-items: center; }
+.k-net-login { color: var(--k-net-text-on); padding: 4px 10px; border-radius: 6px; }
+.k-net-login:hover { background: var(--k-net-hover); }
+.k-net-menu { position: relative; }
+.k-net-menu summary { list-style: none; display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--k-net-text-on); padding: 3px 6px; border-radius: 6px; }
+.k-net-menu summary::-webkit-details-marker { display: none; }
+.k-net-menu summary:hover { background: var(--k-net-hover); }
+.k-net-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; display: inline-grid; place-items: center; background: var(--k-accent); color: var(--k-on-accent); font: var(--k-micro); font-weight: 700; }
+@media (max-width: 480px) { .k-net-name { display: none; } }
+.k-net-pop { position: absolute; right: 0; top: calc(100% + 6px); min-width: 180px; background: var(--k-card); color: var(--k-text); border-radius: var(--k-radius-sm); box-shadow: var(--k-shadow-hover); border: var(--k-line) solid var(--k-hairline); padding: 6px; display: grid; }
+.k-net-pop a, .k-net-pop button { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; background: none; border: 0; cursor: pointer; font: var(--k-body); }
+.k-net-pop a:hover, .k-net-pop button:hover { background: var(--k-fill); }
+@media (max-width: 700px) { .k-net-sites { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 20px; } }

@@ -25,6 +25,12 @@ html[data-skin] {
   --k-danger-soft: #FDECEC;
   --k-warn: #8A5A00;
   --k-warn-soft: #FFF4D6;
+  /* Network strip (same on every site of the network; a skin may only tune these) */
+  --k-net-bg: #1D1D1F;
+  --k-net-text: rgba(255, 255, 255, 0.72);
+  --k-net-text-on: #FFFFFF;
+  --k-net-hover: rgba(255, 255, 255, 0.12);
+  --k-net-h: 34px;
 
   /* Category tints: icon squares and photo placeholders (one per top category). */
   --k-tint-vehicles-bg: #E1F2FD;    --k-tint-vehicles: #0070A8;
@@ -96,6 +102,8 @@ html[data-skin] body {
     --k-danger-soft: #3A1214;
     --k-warn: #FFCF70;
     --k-warn-soft: #3A2A0A;
+    --k-net-bg: #161617;
+    --k-net-hover: rgba(255, 255, 255, 0.10);
     --k-tint-vehicles-bg: #0B2A40;    --k-tint-vehicles: #5AC8FA;
     --k-tint-property-bg: #3A2A0A;    --k-tint-property: #FFB340;
     --k-tint-electronics-bg: #241D4D; --k-tint-electronics: #A99BFF;

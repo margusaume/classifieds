@@ -29,8 +29,10 @@ and demo listings are inserted only when the table is empty. Postgres is on the 
 ## Accounts and posting
 
 - **Login**: an e-mailed one-time link (`/sisene`, 15 min). The link opens a confirm page and the button
-  logs in (POST), so mail scanners cannot use up the token. Google login appears when
-  `GOOGLE_CLIENT_ID/SECRET` are set. Sessions are random tokens in an httpOnly cookie, stored as sha256.
+  logs in (POST), so mail scanners cannot use up the token. "Continue with Google" goes through the
+  network's shared Firebase project (`FIREBASE_*`), the same account as kava.ee, foorumid.ee and
+  app.tvstart.com. The network bar at the top is specified in
+  [docs/modules/network-bar.md](docs/modules/network-bar.md). Sessions are random tokens in an httpOnly cookie, stored as sha256.
 - **Phone check** before the first listing: SMS code (6 digits, 10 min, 5 tries). There is no SMS provider
   yet, so only `AUTH_DEMO=1` can verify phones (the code is shown on screen).
 - **Posting** (`/lisa`, edit with `/lisa?id=`): category → title → photos → description and category fields →

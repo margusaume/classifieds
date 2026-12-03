@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { Inter } from 'next/font/google'
-import { Plus, Tag, UserRound } from 'lucide-react'
+import { Plus, Tag } from 'lucide-react'
 import '@/styles/skins/default.css'
 import '@/styles/skins/kava.css'
 import '../globals.css'
@@ -11,6 +11,8 @@ import { getUser } from '@/lib/auth'
 import { SearchBox } from '../components/SearchBox'
 import { LangSwitch, SiteSwitch } from '../components/Switches'
 import { TabBar } from '../components/TabBar'
+import { NetworkBar } from '../components/NetworkBar'
+import { networkIdForSite } from '@/lib/network'
 
 const inter = Inter({ subsets: ['latin', 'latin-ext', 'cyrillic'], variable: '--font-k', display: 'swap' })
 
@@ -36,6 +38,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang} data-skin={site.skin} className={inter.variable}>
       <body>
+        <NetworkBar current={networkIdForSite(site.id)} lang={lang}
+          user={user ? { name: user.name, picture: user.picture } : null}
+          l={{ network: t(lang, 'network'), login: t(lang, 'login'), my_listings: t(lang, 'my_listings'), my_account: t(lang, 'my_account'), logout: t(lang, 'logout') }} />
         <div className="k-banner">
           <div className="k-wrap">
             <span>{t(lang, 'demo_banner')}</span>
@@ -59,9 +64,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
             <div className="k-header-actions">
               <LangSwitch lang={lang} />
-              <Link href={user ? '/minu' : '/sisene'} className="k-btn k-btn--ghost k-hide-mobile">
-                <UserRound size={18} strokeWidth={1.8} aria-hidden />{user ? t(lang, 'my_listings') : t(lang, 'login')}
-              </Link>
               <Link href="/lisa" className="k-btn k-btn--accent k-hide-mobile"><Plus size={18} strokeWidth={2} aria-hidden />{t(lang, 'post')}</Link>
             </div>
           </div>

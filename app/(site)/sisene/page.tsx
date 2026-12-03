@@ -3,7 +3,8 @@ import { redirect } from 'next/navigation'
 import { getContext } from '@/lib/site'
 import { t } from '@/lib/i18n'
 import { getUser, safeNext } from '@/lib/auth'
-import { googleConfigured } from '@/lib/google'
+import { firebaseConfig } from '@/lib/firebase'
+import { NetworkLogin } from '../../components/NetworkLogin'
 import { LoginForm } from './LoginForm'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,6 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams
   const next = safeNext(sp.next)
   if (await getUser()) redirect(next)
+  const fb = firebaseConfig()
   const error = sp.viga === 'link' ? t(lang, 'link_invalid') : sp.viga === 'google' ? t(lang, 'err_google') : null
   return (
     <div className="k-narrow">
@@ -23,11 +25,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <p className="k-sub" style={{ marginBottom: 24 }}>{t(lang, 'login_sub')}</p>
       <div className="k-panel k-stack">
         {error && <p className="k-error" role="alert">{error}</p>}
-        {googleConfigured() && (
+        {fb && (
           <>
-            <a className="k-btn k-btn--block" href={`/api/auth/google?next=${encodeURIComponent(next)}`}>
-              <GoogleMark />{t(lang, 'google')}
-            </a>
+            <NetworkLogin config={fb} next={next} label={t(lang, 'google')} error={t(lang, 'err_google')} className="k-btn k-btn--block">
+              <GoogleMark />
+            </NetworkLogin>
+            <p className="k-muted" style={{ margin: 0, textAlign: 'center' }}>{t(lang, 'network_login_note')}</p>
             <div className="k-or"><span>{t(lang, 'or')}</span></div>
           </>
         )}
