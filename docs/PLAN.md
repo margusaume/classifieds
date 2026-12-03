@@ -74,6 +74,8 @@ business seller accounts and bulk feeds, price history, a map view, and a mobile
   - `Postgres`: running, **private network only** (no public URL; use `railway ssh` or a tunnel)
   - `web`: the Next.js app, deploys on every push to `main`
     (test URL https://web-production-31311994.up.railway.app)
+    and **kuuluta.ee** (attached 2026-12-03; demo login is refused there, see README)
+  - `photos`: Railway bucket (ams), linked to `web` as `S3_*` reference variables
 
 ## Phases (one small, checkable step at a time)
 
