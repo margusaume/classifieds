@@ -1,4 +1,4 @@
-# Module: network bar + account control (v2, 2026-12-03)
+# Module: network bar + account control (v3, 2026-12-03)
 
 Two shared pieces that must look **identical on every site in the network**:
 
@@ -7,40 +7,44 @@ Two shared pieces that must look **identical on every site in the network**:
    site's own header row, on the same line as the site's logo, because each site has its own
    login and session.
 
-This file is the single source of truth. Change it here first, then on every site. Other repos keep
+This file is the single source of truth for look, markup and behaviour (the list itself lives in the
+tvguide admin, see "Where the list comes from"). Change it here first, then on every site. Other repos keep
 only a pointer to this file (`docs/modules/network-bar.md` → "see margusaume/classifieds").
 
 Reference implementation: kuuluta.ee (`margusaume/classifieds`): `lib/network.ts`,
-`app/components/NetworkBar.tsx`, `app/components/AccountControl.tsx`, CSS `.k-net*` and `.k-acct*` in
-`app/globals.css`.
+`lib/network-bar-loader.mjs`, `app/components/NetworkBar.tsx`, `app/components/AccountControl.tsx`,
+CSS `.k-net*` and `.k-acct*` in `app/globals.css`.
 
 ## Sites using it
 
-| Site | Repo | Bar "current" item |
-|---|---|---|
-| kava.ee (+ other tvguide hosts) | margusaume/tvstart-tvguide | kava |
-| foorumid.ee, arutelu.kanal.ee | margusaume/tvstart-discussions | foorumid |
-| sport.kava.ee | margusaume/sport | sport |
-| kuuluta.ee | margusaume/classifieds | kuuluta (kava turg → kava) |
-| nutriscore.hei.ee | margusaume/tvstart-applications-nutriscore | toidukompass |
-| app.tvstart.com | margusaume/tvstart-applications | apps |
-| kuhuminna.kanal.ee | margusaume/event | kuhuminna |
-| mangud.hei.ee | margusaume/games | mangud |
+| Site | Repo | Bar "current" item | List loader (v3) |
+|---|---|---|---|
+| kava.ee (+ other tvguide hosts) | margusaume/tvstart-tvguide | kava | to do |
+| foorumid.ee, arutelu.kanal.ee | margusaume/tvstart-discussions | foorumid | to do |
+| sport.kava.ee | margusaume/sport | sport | to do |
+| kuuluta.ee | margusaume/classifieds | kuuluta (kava turg → kava) | yes |
+| nutriscore.hei.ee | margusaume/tvstart-applications-nutriscore | toidukompass | to do |
+| app.tvstart.com | margusaume/tvstart-applications | apps | yes (PR #83) |
+| kuhuminna.kanal.ee | margusaume/event | kuhuminna | to do |
+| mangud.hei.ee | margusaume/games | mangud | to do |
+
+Every site also has the list loader `lib/network-bar-loader.mjs` (see "Where the list comes from");
+the last column says which ones have it already.
 
 ## 1. Network bar
 
-### The list (order and wording are fixed)
+### The list as of v3 (the admin is the source; this table is only for reference)
 
-| id | et | ru | en | URL |
-|---|---|---|---|---|
-| kava | TV-kava | Телепрограмма | TV guide | https://kava.ee |
-| foorumid | Foorumid | Форумы | Forums | https://foorumid.ee |
-| sport | Sport | Спорт | Sport | https://sport.kava.ee |
-| kuhuminna | Kuhu minna | Куда пойти | What's on | https://kuhuminna.kanal.ee |
-| kuuluta | Kuulutused | Объявления | Classifieds | https://kuuluta.ee |
-| toidukompass | Toidukompass | Пищевой компас | Food compass | https://nutriscore.hei.ee |
-| mangud | Mängud | Игры | Games | https://mangud.hei.ee |
-| apps | Äpid | Приложения | Apps | https://app.tvstart.com |
+| id | et | ru | en | lv | lt | URL |
+|---|---|---|---|---|---|---|
+| kava | TV-kava | Телепрограмма | TV guide | TV programma | TV programa | https://kava.ee |
+| foorumid | Foorumid | Форумы | Forums | Forumi | Forumai | https://foorumid.ee |
+| sport | Sport | Спорт | Sport | Sports | Sportas | https://sport.kava.ee |
+| kuhuminna | Kuhu minna | Куда пойти | What's on | Kur doties | Kur eiti | https://kuhuminna.kanal.ee |
+| kuuluta | Kuulutused | Объявления | Classifieds | Sludinājumi | Skelbimai | https://kuuluta.ee |
+| toidukompass | Toidukompass | Пищевой компас | Food compass | Pārtikas kompass | Maisto kompasas | https://nutriscore.hei.ee |
+| mangud | Mängud | Игры | Games | Spēles | Žaidimai | https://mangud.hei.ee |
+| apps | Äpid | Приложения | Apps | Lietotnes | Programėlės | https://app.tvstart.com |
 
 Mängud sits before Äpid: Äpid is the catch-all "everything else" entry, so it stays last.
 
@@ -53,6 +57,41 @@ Rules:
 - The current site's link has `aria-current="page"` (white, weight 600). A site not in the list marks none.
 - Links are plain `<a href>` to the site's root (full URL, no tracking params, same tab).
 - The bar is **not sticky**: it scrolls away; the site's own header may stay sticky.
+
+### Where the list comes from
+
+The list (items, order, URLs, labels) is edited in the **tvguide admin** (Sites → Network bar,
+`/adm1n/site/network-bar`) and published to **https://cdn.tv.ee/data/network/bar.json**:
+
+```json
+{
+  "version": 1,
+  "generated_at": "2026-12-03T10:00:00Z",
+  "items": [
+    { "id": "kava", "url": "https://kava.ee",
+      "labels": { "et": "TV-kava", "ru": "Телепрограмма", "en": "TV guide", "lv": "TV programma", "lt": "TV programa" } },
+    …
+  ]
+}
+```
+Order = array order. `id`, an `https://` `url` and `labels.et` are required; other labels are optional.
+
+Every site reads it **server-side** with `lib/network-bar-loader.mjs`, **copied verbatim** (reference:
+margusaume/tvstart-applications `lib/network-bar-loader.mjs`; TypeScript sites may only add type
+annotations):
+
+```js
+const items = await loadNetworkBar(FALLBACK)   // [{ id, url, labels: { et, ru, en, lv, lt } }]
+```
+- Kept 1 day in memory; after that the stale list is served at once while a fresh one is fetched in
+  the background.
+- The first load waits at most 3 s.
+- Any failure (network, HTTP error such as 404, malformed file) → the last good list → the site's
+  built-in fallback; retried after 10 min.
+- Each site keeps a built-in fallback copy of the list in the same `{ id, url, labels }` shape (refresh
+  it from the published file now and then; never edit the list there) and marks its own id as current.
+- Label for the page language; a missing label falls back to `en`, then `et`.
+- **Never fetch it in the browser**: the bar must be in the first HTML response.
 
 ### Markup (use these class names on every site)
 
@@ -188,7 +227,7 @@ DARK .k-acct-pop hr { border-top-color: rgba(255,255,255,.10); }
 
 ## Test cases (run on every site)
 
-1. Bar: 8 links in the order above, the current site marked; nothing else in the bar (no login).
+1. Bar: 8 links in the admin's order (as in the table above), the current site marked; nothing else in the bar (no login).
 2. At 1440 and 1920 px: bar height 34, first link text x = 120 / 360, container 1264 wide, font Inter
    13/500 — identical to the other sites (±1 px).
 3. At 360 px: bar stays one line and scrolls; the account control is visible in the header row.
@@ -220,6 +259,8 @@ back to each site.
 
 ## Changelog
 
+- v3 (2026-12-03): list moved to the tvguide admin (published to cdn.tv.ee/data/network/bar.json) +
+  shared server-side loader `lib/network-bar-loader.mjs`; lv/lt labels added. Look and markup unchanged.
 - v2 (2026-12-03): login moved out of the bar into each site's header (account control spec added);
   Kuhu minna added after Sport and Mängud before Äpid (8 items); fixed geometry (1264/32 container, Inter 13/500); no duplicate TV-kava in
   site menus.

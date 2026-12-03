@@ -14,7 +14,8 @@ import { TabBar } from '../components/TabBar'
 import { NetworkBar } from '../components/NetworkBar'
 import { AccountControl } from '../components/AccountControl'
 import { ThemeScript, ThemeToggle } from '../components/Theme'
-import { networkIdForSite } from '@/lib/network'
+import { NETWORK, networkIdForSite, type NetworkItem } from '@/lib/network'
+import { loadNetworkBar } from '@/lib/network-bar-loader.mjs'
 import { unreadCount } from '@/lib/messages'
 
 const inter = Inter({ subsets: ['latin', 'latin-ext', 'cyrillic'], variable: '--font-k', display: 'swap' })
@@ -40,14 +41,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { site, lang, sites, isDemoHost } = await getContext()
-  const user = await getUser()
+  // Network bar list from the tvguide admin (cached a day in memory, built-in copy on failure).
+  const [user, network] = await Promise.all([getUser(), loadNetworkBar(NETWORK) as Promise<NetworkItem[]>])
   const unread = user ? await unreadCount(user.id) : 0
   const isAddon = site.category_paths.length > 0
   return (
     <html lang={lang} data-skin={site.skin} className={inter.variable} suppressHydrationWarning>
       <head><ThemeScript /></head>
       <body>
-        <NetworkBar current={networkIdForSite(site.id)} lang={lang} label={t(lang, 'network')} />
+        <NetworkBar items={network} current={networkIdForSite(site.id)} lang={lang} label={t(lang, 'network')} />
         <div className="k-banner">
           <div className="k-wrap">
             <span>{t(lang, 'demo_banner')}</span>
