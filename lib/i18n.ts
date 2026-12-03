@@ -67,7 +67,7 @@ const dict = {
   filters: { et: 'Filtrid', ru: 'Фильтры', en: 'Filters' },
   // accounts
   network_login_note: { et: 'Sama konto kehtib ka kava.ee, foorumid.ee ja teistes meie saitides.', ru: 'Тот же аккаунт действует на kava.ee, foorumid.ee и других наших сайтах.', en: 'The same account works on kava.ee, foorumid.ee and our other sites.' },
-  network: { et: 'Meie saidid', ru: 'Наши сайты', en: 'Our sites' },
+  network: { et: 'Võrgustik', ru: 'Сеть сайтов', en: 'Network' },
   login: { et: 'Logi sisse', ru: 'Войти', en: 'Log in' },
   logout: { et: 'Logi välja', ru: 'Выйти', en: 'Log out' },
   my_account: { et: 'Minu konto', ru: 'Мой аккаунт', en: 'My account' },
