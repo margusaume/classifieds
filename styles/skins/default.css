@@ -1,0 +1,104 @@
+/*
+ * Skin "default" (kuuluta) — the look as design tokens only. Same system as
+ * app.tvstart.com's v2 skins: layout (app/globals.css) uses only these variables,
+ * so a host site's skin is one small file with overrides, no code changes.
+ */
+html[data-skin] {
+  /* Colour (light) */
+  --k-page: #F5F5F7;
+  --k-card: #FFFFFF;
+  --k-text: #1D1D1F;
+  --k-text-2: #6E6E73;
+  --k-accent: #0B7A5C;            /* links, buttons, active states (5.4:1 on white) */
+  --k-accent-hover: #086349;
+  --k-on-accent: #FFFFFF;
+  --k-accent-soft: #E3F4EE;       /* selected chip, focus halo */
+  --k-price: #1D1D1F;
+  --k-fill: rgba(118, 118, 128, 0.12);
+  --k-hairline: rgba(60, 60, 67, 0.12);
+  --k-bar-bg: rgba(255, 255, 255, 0.85);
+  --k-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
+  --k-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.08);
+  --k-banner-bg: #FFF4D6;
+  --k-banner: #7A4B00;
+
+  /* Category tints: icon squares and photo placeholders (one per top category). */
+  --k-tint-vehicles-bg: #E1F2FD;    --k-tint-vehicles: #0070A8;
+  --k-tint-property-bg: #FFF1D6;    --k-tint-property: #B25E00;
+  --k-tint-electronics-bg: #ECE9FF; --k-tint-electronics: #5B3FD9;
+  --k-tint-home-bg: #E2F6E9;        --k-tint-home: #1E7F3A;
+  --k-tint-fashion-bg: #FFE4EA;     --k-tint-fashion: #C2185B;
+  --k-tint-kids-bg: #F6E6FA;        --k-tint-kids: #9325A8;
+  --k-tint-hobby-bg: #DDF4F1;       --k-tint-hobby: #0F766E;
+  --k-tint-animals-bg: #FDEBDD;     --k-tint-animals: #A64B12;
+  --k-tint-jobs-bg: #E8EDF3;        --k-tint-jobs: #475569;
+  --k-tint-services-bg: #EEF3DA;    --k-tint-services: #5B6B10;
+
+  /* Space: 8px scale */
+  --k-s0: 4px; --k-s1: 8px; --k-s2: 16px; --k-s3: 24px; --k-s4: 32px; --k-s6: 48px;
+  --k-card-pad: 20px;
+  --k-gap: var(--k-s2);
+  --k-section-gap: var(--k-s6);
+  --k-max: 1200px;
+  --k-gutter: var(--k-s2);
+
+  /* Shape, size, motion */
+  --k-radius: 20px;
+  --k-radius-sm: 12px;
+  --k-radius-full: 999px;
+  --k-icon: 24px;
+  --k-icon-box: 44px;
+  --k-icon-box-lg: 56px;
+  --k-touch: 44px;
+  --k-bar-h: 60px;
+  --k-ease: 150ms ease;
+  --k-blur: saturate(180%) blur(20px);
+  --k-ring: 2px;
+  --k-line: 1px;
+  --k-lift: translateY(-2px);
+}
+html[data-skin] body {
+  --k-font: var(--font-k), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --k-title: 600 34px/40px var(--k-font);
+  --k-title-track: -0.02em;
+  --k-section: 600 22px/28px var(--k-font);
+  --k-tile-title: 600 17px/22px var(--k-font);
+  --k-body: 400 15px/22px var(--k-font);
+  --k-body-strong: 600 15px/20px var(--k-font);
+  --k-caption: 400 13px/18px var(--k-font);
+  --k-micro: 500 11px/14px var(--k-font);
+  --k-price-font: 700 18px/22px var(--k-font);
+  --k-big: 700 32px/38px var(--k-font);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-skin] {
+    --k-page: #000000;
+    --k-card: #1C1C1E;
+    --k-text: #F5F5F7;
+    --k-text-2: #98989D;
+    --k-accent: #3DD9A4;
+    --k-accent-hover: #6BE5BC;
+    --k-on-accent: #00281C;
+    --k-accent-soft: #0C3328;
+    --k-price: #F5F5F7;
+    --k-fill: rgba(118, 118, 128, 0.24);
+    --k-hairline: rgba(84, 84, 88, 0.6);
+    --k-bar-bg: rgba(22, 22, 23, 0.8);
+    --k-shadow: none;
+    --k-shadow-hover: none;
+    --k-banner-bg: #3A2A0A;
+    --k-banner: #FFCF70;
+    --k-tint-vehicles-bg: #0B2A40;    --k-tint-vehicles: #5AC8FA;
+    --k-tint-property-bg: #3A2A0A;    --k-tint-property: #FFB340;
+    --k-tint-electronics-bg: #241D4D; --k-tint-electronics: #A99BFF;
+    --k-tint-home-bg: #0F3320;        --k-tint-home: #4CD58A;
+    --k-tint-fashion-bg: #3D1420;     --k-tint-fashion: #FF7A96;
+    --k-tint-kids-bg: #33163D;        --k-tint-kids: #DA8FFF;
+    --k-tint-hobby-bg: #0B2E2B;       --k-tint-hobby: #5EEAD4;
+    --k-tint-animals-bg: #3A1E0A;     --k-tint-animals: #FFA36B;
+    --k-tint-jobs-bg: #252B33;        --k-tint-jobs: #A7B4C4;
+    --k-tint-services-bg: #2A3010;    --k-tint-services: #C8DB5A;
+  }
+}
+@media (min-width: 768px) { html[data-skin] { --k-gutter: var(--k-s3); } }
+@media (min-width: 1200px) { html[data-skin] { --k-gutter: var(--k-s4); } }

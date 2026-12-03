@@ -1,0 +1,80 @@
+import type { Metadata, Viewport } from 'next'
+import Link from 'next/link'
+import { Inter } from 'next/font/google'
+import { Plus, Tag } from 'lucide-react'
+import '@/styles/skins/default.css'
+import '@/styles/skins/kava.css'
+import '../globals.css'
+import { getContext } from '@/lib/site'
+import { t } from '@/lib/i18n'
+import { SearchBox } from '../components/SearchBox'
+import { LangSwitch, SiteSwitch } from '../components/Switches'
+import { TabBar } from '../components/TabBar'
+
+const inter = Inter({ subsets: ['latin', 'latin-ext', 'cyrillic'], variable: '--font-k', display: 'swap' })
+
+export const dynamic = 'force-dynamic'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { site, lang } = await getContext()
+  return {
+    title: { default: `${site.name} — ${t(lang, 'hero_title')}`, template: `%s · ${site.name}` },
+    description: t(lang, 'hero_title'),
+    robots: { index: false, follow: false }, // test version: keep out of search engines
+  }
+}
+
+export const viewport: Viewport = {
+  themeColor: [{ media: '(prefers-color-scheme: light)', color: '#F5F5F7' }, { media: '(prefers-color-scheme: dark)', color: '#000000' }],
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { site, lang, sites, isDemoHost } = await getContext()
+  const isAddon = site.category_paths.length > 0
+  return (
+    <html lang={lang} data-skin={site.skin} className={inter.variable}>
+      <body>
+        <div className="k-banner">
+          <div className="k-wrap">
+            <span>{t(lang, 'demo_banner')}</span>
+            {isDemoHost && (
+              <span style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                <SiteSwitch sites={sites.map(s => ({ id: s.id, name: s.name }))} current={site.id} label={t(lang, 'site_switch')} />
+                <Link href="/demo">{t(lang, 'addon_demo')}</Link>
+              </span>
+            )}
+          </div>
+        </div>
+        <header className="k-header">
+          <div className="k-wrap">
+            <Link href="/" className="k-brand" aria-label={site.name}>
+              <span className="k-brand-mark"><Tag size={18} strokeWidth={2.2} aria-hidden /></span>
+              <span>{site.name}</span>
+              {!isAddon && <small>.ee</small>}
+            </Link>
+            <div className="k-header-search">
+              <SearchBox placeholder={t(lang, 'search_placeholder')} />
+            </div>
+            <div className="k-header-actions">
+              <LangSwitch lang={lang} />
+              <Link href="/lisa" className="k-btn k-btn--accent k-hide-mobile"><Plus size={18} strokeWidth={2} aria-hidden />{t(lang, 'post')}</Link>
+            </div>
+          </div>
+        </header>
+        <main className="k-main"><div className="k-wrap">{children}</div></main>
+        <footer className="k-footer">
+          <div className="k-wrap">
+            <span>© 2026 {site.name}</span>
+            <nav>
+              <Link href="/kategooriad">{t(lang, 'all_categories')}</Link>
+              <Link href="/lisa">{t(lang, 'post')}</Link>
+              <Link href="/demo">{t(lang, 'addon_demo')}</Link>
+              <a href="/api/v1/listings?limit=5">API v1</a>
+            </nav>
+          </div>
+        </footer>
+        <TabBar labels={{ home: t(lang, 'home'), categories: t(lang, 'categories'), post: t(lang, 'post_short'), search: t(lang, 'search') }} />
+      </body>
+    </html>
+  )
+}

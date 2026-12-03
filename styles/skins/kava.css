@@ -1,0 +1,18 @@
+/* Skin "kava" — demo of a host site's marketplace (TV guide). Overrides only. */
+html[data-skin="kava"] {
+  --k-accent: #C2410C;
+  --k-accent-hover: #9A3412;
+  --k-accent-soft: #FFEDD5;
+  --k-page: #F7F5F2;
+  --k-radius: 14px;
+  --k-radius-sm: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-skin="kava"] {
+    --k-accent: #FB923C;
+    --k-accent-hover: #FDBA74;
+    --k-on-accent: #2A1205;
+    --k-accent-soft: #3B1A08;
+    --k-page: #0B0A09;
+  }
+}
