@@ -15,7 +15,7 @@ import { NetworkBar } from '../components/NetworkBar'
 import { AccountControl } from '../components/AccountControl'
 import { ThemeScript, ThemeToggle } from '../components/Theme'
 import { NETWORK, networkIdForSite, type NetworkItem } from '@/lib/network'
-import { loadNetworkBar } from '@/lib/network-bar-loader.mjs'
+import { loadNetworkBar, loadNetworkNotice, noticeText } from '@/lib/network-bar-loader.mjs'
 import { unreadCount } from '@/lib/messages'
 
 const inter = Inter({ subsets: ['latin', 'latin-ext', 'cyrillic'], variable: '--font-k', display: 'swap' })
@@ -41,8 +41,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { site, lang, sites, isDemoHost } = await getContext()
-  // Network bar list from the tvguide admin (cached a day in memory, built-in copy on failure).
-  const [user, network] = await Promise.all([getUser(), loadNetworkBar(NETWORK) as Promise<NetworkItem[]>])
+  // Network bar list + test notice from the tvguide admin (cached a day in memory; list falls back to the
+  // built-in copy, the notice fails hidden). kuuluta shows the notice text in its own .k-banner row.
+  const [user, network, notice] = await Promise.all([getUser(), loadNetworkBar(NETWORK) as Promise<NetworkItem[]>, loadNetworkNotice()])
+  const noticeLine: string | null = noticeText(notice, networkIdForSite(site.id), lang)
   const unread = user ? await unreadCount(user.id) : 0
   const isAddon = site.category_paths.length > 0
   return (
@@ -50,17 +52,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head><ThemeScript /></head>
       <body>
         <NetworkBar items={network} current={networkIdForSite(site.id)} lang={lang} label={t(lang, 'network')} />
-        <div className="k-banner">
-          <div className="k-wrap">
-            <span>{t(lang, 'demo_banner')}</span>
-            {isDemoHost && (
-              <span style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                <SiteSwitch sites={sites.map(s => ({ id: s.id, name: s.name }))} current={site.id} label={t(lang, 'site_switch')} />
-                <Link href="/demo">{t(lang, 'addon_demo')}</Link>
-              </span>
-            )}
+        {(noticeLine || isDemoHost) && (
+          <div className="k-banner" role={noticeLine ? 'note' : undefined}>
+            <div className="k-wrap">
+              {noticeLine && <span>{noticeLine}</span>}
+              {isDemoHost && (
+                <span style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <SiteSwitch sites={sites.map(s => ({ id: s.id, name: s.name }))} current={site.id} label={t(lang, 'site_switch')} />
+                  <Link href="/demo">{t(lang, 'addon_demo')}</Link>
+                </span>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         <header className="k-header">
           <div className="k-wrap">
             <Link href="/" className="k-brand" aria-label={site.name}>

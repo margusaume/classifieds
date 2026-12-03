@@ -365,7 +365,6 @@ body.k-embed { background: transparent; min-height: 0; }
 .k-net-sites a:hover { background: rgba(255,255,255,.12); color: #FFFFFF; }
 .k-net-sites a[aria-current="page"] { color: #FFFFFF; font-weight: 600; }
 .k-net-sites a:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -2px; }
-/* temporary: network bar is in testing (2026-12-03) */ .k-net-test { flex: none; margin-left: 12px; padding: 1px 6px; border-radius: 4px; background: #FF9F0A; color: #1D1D1F; font: 700 11px/16px Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: .04em; }
 @media (max-width: 700px) {
   .k-net-wrap { padding: 0 16px; }
   .k-net-sites { padding-right: 20px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
@@ -373,6 +372,13 @@ body.k-embed { background: transparent; min-height: 0; }
 /* Dark mode: apply under the site's own dark-mode selector (e.g. [data-theme="dark"], .dark). */
 html.dark .k-net { background: #161617; }
 html.dark .k-net-sites a:hover { background: rgba(255,255,255,.10); }
+
+/* network notice — full-width strip under the bar; text + on/off from the admin (bar.json notice). Do not restyle. */
+.k-net-notice { background: #FFF4D6; color: #5C4400; font: 500 13px/18px Inter, "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; border-bottom: 1px solid rgba(0,0,0,.06); }
+.k-net-notice-wrap { box-sizing: border-box; max-width: 1264px; margin: 0 auto; padding: 6px 32px; }
+@media (max-width: 700px) { .k-net-notice-wrap { padding: 6px 16px; } }
+html.dark .k-net-notice { background: #3A2E00; color: #FFE08A; border-bottom-color: rgba(255,255,255,.08); }
+
 /* account control v2 — docs/modules/network-bar.md in margusaume/classifieds. */
 .k-acct-login { display: inline-flex; align-items: center; box-sizing: border-box; height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid rgba(0,0,0,.14); background: transparent; color: #1D1D1F; font: 500 14px/1 Inter, "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; text-decoration: none; white-space: nowrap; transition: background .15s; }
 .k-acct-login:hover { background: rgba(0,0,0,.05); }

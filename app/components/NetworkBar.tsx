@@ -13,7 +13,6 @@ export function NetworkBar({ items, current, lang, label }: { items: NetworkItem
             <a key={s.id} href={s.url} aria-current={s.id === current ? 'page' : undefined}>{networkLabel(s, lang)}</a>
           ))}
         </nav>
-        <span className="k-net-test" title="Test version">TEST</span>
       </div>
     </div>
   )

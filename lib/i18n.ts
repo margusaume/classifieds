@@ -57,7 +57,6 @@ const dict = {
   results_for: { et: 'Otsing: „{q}“', ru: 'Поиск: «{q}»', en: 'Search: “{q}”' },
   found_n: { et: 'Leitud {n} kuulutust', ru: 'Найдено объявлений: {n}', en: '{n} listings found' },
   in_categories: { et: 'Kategooriates', ru: 'В категориях', en: 'In categories' },
-  demo_banner: { et: 'Testversioon — kõik kuulutused on näidisandmed.', ru: 'Тестовая версия — все объявления условные.', en: 'Test version — all listings are sample data.' },
   site_switch: { et: 'Vaade', ru: 'Вид', en: 'View' },
   addon_demo: { et: 'Lisamooduli demo', ru: 'Демо модуля', en: 'Add-on demo' },
   back_home: { et: 'Tagasi avalehele', ru: 'На главную', en: 'Back to home' },
