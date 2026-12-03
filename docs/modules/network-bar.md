@@ -25,7 +25,7 @@ Reference implementation: kuuluta.ee (`margusaume/classifieds`): `lib/network.ts
 | nutriscore.hei.ee | margusaume/tvstart-applications-nutriscore | toidukompass |
 | app.tvstart.com | margusaume/tvstart-applications | apps |
 | kuhuminna.kanal.ee | margusaume/event | kuhuminna |
-| mangud.hei.ee | (games) | mangud |
+| mangud.hei.ee | margusaume/games | mangud |
 
 ## 1. Network bar
 
