@@ -24,7 +24,7 @@ Reference implementation: kuuluta.ee (`margusaume/classifieds`): `lib/network.ts
 | kuuluta.ee | margusaume/classifieds | kuuluta (kava turg → kava) |
 | nutriscore.hei.ee | margusaume/tvstart-applications-nutriscore | toidukompass |
 | app.tvstart.com | margusaume/tvstart-applications | apps |
-| kuhuminna.kanal.ee | margusaume/event | none (Kuhu minna is not in the list; owner to decide) |
+| kuhuminna.kanal.ee | margusaume/event | kuhuminna |
 | mangud.hei.ee | (games) | mangud |
 
 ## 1. Network bar
@@ -36,6 +36,7 @@ Reference implementation: kuuluta.ee (`margusaume/classifieds`): `lib/network.ts
 | kava | TV-kava | Телепрограмма | TV guide | https://kava.ee |
 | foorumid | Foorumid | Форумы | Forums | https://foorumid.ee |
 | sport | Sport | Спорт | Sport | https://sport.kava.ee |
+| kuhuminna | Kuhu minna | Куда пойти | What's on | https://kuhuminna.kanal.ee |
 | kuuluta | Kuulutused | Объявления | Classifieds | https://kuuluta.ee |
 | toidukompass | Toidukompass | Пищевой компас | Food compass | https://nutriscore.hei.ee |
 | mangud | Mängud | Игры | Games | https://mangud.hei.ee |
@@ -61,7 +62,7 @@ Rules:
     <nav class="k-net-sites" aria-label="Võrgustik">
       <a href="https://kava.ee">TV-kava</a>
       <a href="https://foorumid.ee" aria-current="page">Foorumid</a>
-      … (7 links, in order)
+      … (8 links, in order)
     </nav>
   </div>
 </div>
@@ -187,7 +188,7 @@ DARK .k-acct-pop hr { border-top-color: rgba(255,255,255,.10); }
 
 ## Test cases (run on every site)
 
-1. Bar: 7 links in the order above, the current site marked; nothing else in the bar (no login).
+1. Bar: 8 links in the order above, the current site marked; nothing else in the bar (no login).
 2. At 1440 and 1920 px: bar height 34, first link text x = 120 / 360, container 1264 wide, font Inter
    13/500 — identical to the other sites (±1 px).
 3. At 360 px: bar stays one line and scrolls; the account control is visible in the header row.
@@ -220,6 +221,6 @@ back to each site.
 ## Changelog
 
 - v2 (2026-12-03): login moved out of the bar into each site's header (account control spec added);
-  Mängud added before Äpid; fixed geometry (1264/32 container, Inter 13/500); no duplicate TV-kava in
+  Kuhu minna added after Sport and Mängud before Äpid (8 items); fixed geometry (1264/32 container, Inter 13/500); no duplicate TV-kava in
   site menus.
 - v1: kuuluta.ee bar with sites + one login on the right.
