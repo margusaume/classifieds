@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from 'next'
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Inter } from 'next/font/google'
 import { Plus, Tag } from 'lucide-react'
@@ -12,6 +12,7 @@ import { SearchBox } from '../components/SearchBox'
 import { LangSwitch, SiteSwitch } from '../components/Switches'
 import { TabBar } from '../components/TabBar'
 import { NetworkBar } from '../components/NetworkBar'
+import { ThemeScript, ThemeToggle } from '../components/Theme'
 import { networkIdForSite } from '@/lib/network'
 import { unreadCount } from '@/lib/messages'
 
@@ -36,17 +37,14 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export const viewport: Viewport = {
-  themeColor: [{ media: '(prefers-color-scheme: light)', color: '#F5F5F7' }, { media: '(prefers-color-scheme: dark)', color: '#000000' }],
-}
-
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { site, lang, sites, isDemoHost } = await getContext()
   const user = await getUser()
   const unread = user ? await unreadCount(user.id) : 0
   const isAddon = site.category_paths.length > 0
   return (
-    <html lang={lang} data-skin={site.skin} className={inter.variable}>
+    <html lang={lang} data-skin={site.skin} className={inter.variable} suppressHydrationWarning>
+      <head><ThemeScript /></head>
       <body>
         <NetworkBar current={networkIdForSite(site.id)} lang={lang}
           user={user ? { name: user.name, picture: user.picture, unread, isAdmin: user.is_admin } : null}
@@ -74,6 +72,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
             <div className="k-header-actions">
               <LangSwitch lang={lang} />
+              <ThemeToggle l={{ dark: t(lang, 'dark_mode'), light: t(lang, 'light_mode') }} />
               <Link href="/lisa" className="k-btn k-btn--accent k-hide-mobile"><Plus size={18} strokeWidth={2} aria-hidden />{t(lang, 'post')}</Link>
             </div>
           </div>

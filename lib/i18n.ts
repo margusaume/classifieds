@@ -7,6 +7,8 @@ export const isLang = (v: unknown): v is Lang => typeof v === 'string' && (LANGS
 
 const dict = {
   search_placeholder: { et: 'Mida otsid?', ru: 'Что вы ищете?', en: 'What are you looking for?' },
+  dark_mode: { et: 'Tume režiim', ru: 'Тёмная тема', en: 'Dark mode' },
+  light_mode: { et: 'Hele režiim', ru: 'Светлая тема', en: 'Light mode' },
   search: { et: 'Otsi', ru: 'Найти', en: 'Search' },
   post: { et: 'Lisa kuulutus', ru: 'Подать объявление', en: 'Post an ad' },
   post_short: { et: 'Lisa', ru: 'Подать', en: 'Post' },

@@ -7,12 +7,10 @@ html[data-skin="kava"] {
   --k-radius: 14px;
   --k-radius-sm: 10px;
 }
-@media (prefers-color-scheme: dark) {
-  html[data-skin="kava"] {
-    --k-accent: #FB923C;
-    --k-accent-hover: #FDBA74;
-    --k-on-accent: #2A1205;
-    --k-accent-soft: #3B1A08;
-    --k-page: #0B0A09;
-  }
+html.dark[data-skin="kava"] {
+  --k-accent: #FB923C;
+  --k-accent-hover: #FDBA74;
+  --k-on-accent: #2A1205;
+  --k-accent-soft: #3B1A08;
+  --k-page: #0B0A09;
 }

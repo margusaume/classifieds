@@ -4,6 +4,7 @@
  * so a host site's skin is one small file with overrides, no code changes.
  */
 html[data-skin] {
+  color-scheme: light;
   /* Colour (light) */
   --k-page: #F5F5F7;
   --k-card: #FFFFFF;
@@ -80,41 +81,41 @@ html[data-skin] body {
   --k-price-font: 700 18px/22px var(--k-font);
   --k-big: 700 32px/38px var(--k-font);
 }
-@media (prefers-color-scheme: dark) {
-  html[data-skin] {
-    --k-page: #000000;
-    --k-card: #1C1C1E;
-    --k-text: #F5F5F7;
-    --k-text-2: #98989D;
-    --k-accent: #3DD9A4;
-    --k-accent-hover: #6BE5BC;
-    --k-on-accent: #00281C;
-    --k-accent-soft: #0C3328;
-    --k-price: #F5F5F7;
-    --k-fill: rgba(118, 118, 128, 0.24);
-    --k-hairline: rgba(84, 84, 88, 0.6);
-    --k-bar-bg: rgba(22, 22, 23, 0.8);
-    --k-shadow: none;
-    --k-shadow-hover: none;
-    --k-banner-bg: #3A2A0A;
-    --k-banner: #FFCF70;
-    --k-danger: #FF6B6B;
-    --k-danger-soft: #3A1214;
-    --k-warn: #FFCF70;
-    --k-warn-soft: #3A2A0A;
-    --k-net-bg: #161617;
-    --k-net-hover: rgba(255, 255, 255, 0.10);
-    --k-tint-vehicles-bg: #0B2A40;    --k-tint-vehicles: #5AC8FA;
-    --k-tint-property-bg: #3A2A0A;    --k-tint-property: #FFB340;
-    --k-tint-electronics-bg: #241D4D; --k-tint-electronics: #A99BFF;
-    --k-tint-home-bg: #0F3320;        --k-tint-home: #4CD58A;
-    --k-tint-fashion-bg: #3D1420;     --k-tint-fashion: #FF7A96;
-    --k-tint-kids-bg: #33163D;        --k-tint-kids: #DA8FFF;
-    --k-tint-hobby-bg: #0B2E2B;       --k-tint-hobby: #5EEAD4;
-    --k-tint-animals-bg: #3A1E0A;     --k-tint-animals: #FFA36B;
-    --k-tint-jobs-bg: #252B33;        --k-tint-jobs: #A7B4C4;
-    --k-tint-services-bg: #2A3010;    --k-tint-services: #C8DB5A;
-  }
+/* Dark: html.dark is set before paint by ThemeScript (saved choice, else the system setting). */
+html.dark[data-skin] {
+  color-scheme: dark;
+  --k-page: #000000;
+  --k-card: #1C1C1E;
+  --k-text: #F5F5F7;
+  --k-text-2: #98989D;
+  --k-accent: #3DD9A4;
+  --k-accent-hover: #6BE5BC;
+  --k-on-accent: #00281C;
+  --k-accent-soft: #0C3328;
+  --k-price: #F5F5F7;
+  --k-fill: rgba(118, 118, 128, 0.24);
+  --k-hairline: rgba(84, 84, 88, 0.6);
+  --k-bar-bg: rgba(22, 22, 23, 0.8);
+  --k-shadow: none;
+  --k-shadow-hover: none;
+  --k-banner-bg: #3A2A0A;
+  --k-banner: #FFCF70;
+  --k-danger: #FF6B6B;
+  --k-danger-soft: #3A1214;
+  --k-warn: #FFCF70;
+  --k-warn-soft: #3A2A0A;
+  --k-net-bg: #161617;
+  --k-net-hover: rgba(255, 255, 255, 0.10);
+  --k-tint-vehicles-bg: #0B2A40;    --k-tint-vehicles: #5AC8FA;
+  --k-tint-property-bg: #3A2A0A;    --k-tint-property: #FFB340;
+  --k-tint-electronics-bg: #241D4D; --k-tint-electronics: #A99BFF;
+  --k-tint-home-bg: #0F3320;        --k-tint-home: #4CD58A;
+  --k-tint-fashion-bg: #3D1420;     --k-tint-fashion: #FF7A96;
+  --k-tint-kids-bg: #33163D;        --k-tint-kids: #DA8FFF;
+  --k-tint-hobby-bg: #0B2E2B;       --k-tint-hobby: #5EEAD4;
+  --k-tint-animals-bg: #3A1E0A;     --k-tint-animals: #FFA36B;
+  --k-tint-jobs-bg: #252B33;        --k-tint-jobs: #A7B4C4;
+  --k-tint-services-bg: #2A3010;    --k-tint-services: #C8DB5A;
 }
 @media (min-width: 768px) { html[data-skin] { --k-gutter: var(--k-s3); } }
 @media (min-width: 1200px) { html[data-skin] { --k-gutter: var(--k-s4); } }
