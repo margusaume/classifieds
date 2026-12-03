@@ -13,6 +13,7 @@ import { LangSwitch, SiteSwitch } from '../components/Switches'
 import { TabBar } from '../components/TabBar'
 import { NetworkBar } from '../components/NetworkBar'
 import { networkIdForSite } from '@/lib/network'
+import { unreadCount } from '@/lib/messages'
 
 const inter = Inter({ subsets: ['latin', 'latin-ext', 'cyrillic'], variable: '--font-k', display: 'swap' })
 
@@ -42,13 +43,14 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { site, lang, sites, isDemoHost } = await getContext()
   const user = await getUser()
+  const unread = user ? await unreadCount(user.id) : 0
   const isAddon = site.category_paths.length > 0
   return (
     <html lang={lang} data-skin={site.skin} className={inter.variable}>
       <body>
         <NetworkBar current={networkIdForSite(site.id)} lang={lang}
-          user={user ? { name: user.name, picture: user.picture } : null}
-          l={{ network: t(lang, 'network'), login: t(lang, 'login'), my_listings: t(lang, 'my_listings'), my_account: t(lang, 'my_account'), logout: t(lang, 'logout') }} />
+          user={user ? { name: user.name, picture: user.picture, unread, isAdmin: user.is_admin } : null}
+          l={{ network: t(lang, 'network'), login: t(lang, 'login'), my_listings: t(lang, 'my_listings'), my_account: t(lang, 'my_account'), logout: t(lang, 'logout'), messages: t(lang, 'messages') }} />
         <div className="k-banner">
           <div className="k-wrap">
             <span>{t(lang, 'demo_banner')}</span>
@@ -88,7 +90,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </nav>
           </div>
         </footer>
-        <TabBar labels={{ home: t(lang, 'home'), categories: t(lang, 'categories'), post: t(lang, 'post_short'), search: t(lang, 'search'), account: user ? t(lang, 'my_account') : t(lang, 'login') }} />
+        <TabBar unread={unread} labels={{ home: t(lang, 'home'), categories: t(lang, 'categories'), post: t(lang, 'post_short'), search: t(lang, 'search'), account: user ? t(lang, 'my_account') : t(lang, 'login') }} />
       </body>
     </html>
   )

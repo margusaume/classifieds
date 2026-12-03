@@ -9,6 +9,7 @@ import { allow } from '@/lib/rate'
 import { fieldsOf, getCategories } from '@/lib/categories'
 import { listingUrl } from '@/lib/listings'
 import { MAX_PHOTOS, photoUrl } from '@/lib/photos'
+import { checkListing } from '@/lib/moderation'
 
 export type PostState = { error?: string }
 
@@ -28,6 +29,7 @@ export async function saveListing(_prev: PostState, fd: FormData): Promise<PostS
   const { site, lang } = await getContext()
   const user = await getUser()
   if (!user || !user.phone_verified_at) return { error: t(lang, 'err_generic') }
+  if (user.blocked_at) return { error: t(lang, 'err_blocked') }
   if (String(fd.get('website') ?? '')) return { error: t(lang, 'err_generic') } // honeypot
 
   const editId = String(fd.get('id') ?? '')
@@ -68,6 +70,10 @@ export async function saveListing(_prev: PostState, fd: FormData): Promise<PostS
 
   if (!editId && !(await allow(`post:${user.id}`, 20, 86400))) return { error: t(lang, 'err_rate') }
 
+  // Automatic checks: a hit sends the listing to the moderation queue instead of publishing it.
+  const reasons = await checkListing({ userId: user.id, listingId: editId || undefined, title, description, photoIds: photos })
+  const hold = reasons.length ? reasons.join('; ') : null
+
   const client = await pool.connect()
   let id = editId
   try {
@@ -75,17 +81,20 @@ export async function saveListing(_prev: PostState, fd: FormData): Promise<PostS
     if (editId) {
       const r = await client.query(
         `update listings set category_id = $3, title = $4, description = $5, price_cents = $6, price_type = $7,
-                condition = $8, city = $9, attrs = $10, updated_at = now()
-          where id = $1 and user_id = $2 and status <> 'removed'`,
-        [editId, user.id, category.id, title, description, price, priceType, condition, city, attrs])
+                condition = $8, city = $9, attrs = $10, updated_at = now(),
+                status = case when $11::text is not null then 'held' else status end,
+                moderation_note = coalesce($11, moderation_note)
+          where id = $1 and user_id = $2 and status not in ('removed', 'blocked')`,
+        [editId, user.id, category.id, title, description, price, priceType, condition, city, attrs, hold])
       if (!r.rowCount) { await client.query('rollback'); return { error: t(lang, 'err_generic') } }
       await client.query('delete from listing_photos where listing_id = $1', [editId])
     } else {
       const r = await client.query<{ id: string }>(
         `insert into listings (user_id, site_id, category_id, title, description, price_cents, price_type,
-                               condition, country, city, attrs)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id::text`,
-        [user.id, site.id, category.id, title, description, price, priceType, condition, site.country, city, attrs])
+                               condition, country, city, attrs, status, moderation_note)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id::text`,
+        [user.id, site.id, category.id, title, description, price, priceType, condition, site.country, city, attrs,
+         hold ? 'held' : 'active', hold])
       id = r.rows[0].id
     }
     for (const [i, pid] of photos.entries()) {
@@ -111,11 +120,15 @@ export async function listingAction(fd: FormData) {
   const id = String(fd.get('id') ?? '')
   const op = String(fd.get('op') ?? '')
   if (!user || !/^\d{1,18}$/.test(id)) return
+  // Held and blocked listings are the moderator's: the owner cannot publish them.
   if (op === 'renew' || op === 'republish') {
+    if (user.blocked_at) return
     await q(`update listings set status = 'active', expires_at = now() + interval '30 days', updated_at = now()
-              where id = $1 and user_id = $2`, [id, user.id])
+              where id = $1 and user_id = $2 and status in ('active', 'expired', 'removed')
+                and moderation_note is null`, [id, user.id]) // a held-then-removed listing keeps its note
   } else if (op === 'remove') {
-    await q(`update listings set status = 'removed', updated_at = now() where id = $1 and user_id = $2`, [id, user.id])
+    await q(`update listings set status = 'removed', updated_at = now()
+              where id = $1 and user_id = $2 and status in ('active', 'expired', 'held')`, [id, user.id])
   }
   revalidatePath('/', 'layout')
 }

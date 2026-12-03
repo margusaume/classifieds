@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { ChevronDown, Eye, Flag, MapPin, MessageCircle, Clock, Pencil } from 'lucide-react'
+import { ChevronDown, Eye, MapPin, MessageCircle, Clock, Pencil } from 'lucide-react'
 import { getContext } from '@/lib/site'
 import { fieldsOf, getCategories, subtreeIds, topOf, trail, type Category } from '@/lib/categories'
 import { cities, findListings, getListing, listingUrl, type ListingFull } from '@/lib/listings'
@@ -13,6 +13,9 @@ import { thumbUrl } from '@/lib/photos'
 import { CategoryIcon } from '../../components/CategoryIcon'
 import { ListingCard } from '../../components/ListingCard'
 import { PhoneButton } from '../../components/PhoneButton'
+import { MessageBox } from '../../components/MessageBox'
+import { ReportForm } from '../../components/ReportForm'
+import { REASONS } from '@/lib/report-reasons'
 
 type Props = { params: Promise<{ slug: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> }
 
@@ -29,12 +32,13 @@ async function resolve(slug: string[]) {
   const listing = await getListing(m[1])
   if (!listing) return null
   // Expired or taken-down listings stay visible to their owner only (with a notice).
-  const isOwner = (await getUser())?.id === listing.user_id
-  if (listing.status !== 'active' && !isOwner) return null
+  const user = await getUser()
+  const isOwner = user?.id === listing.user_id
+  if (listing.status !== 'active' && !isOwner && !user?.is_admin) return null // admins review held listings
   if (listing.site_only && listing.site_id !== site.id) return null
   const lc = cats.byId.get(listing.category_id)
   if (!lc || !cats.byPath.has(lc.path)) return null // not part of this site's view
-  return { kind: 'listing' as const, site, lang, cats, listing, category: lc, isOwner }
+  return { kind: 'listing' as const, site, lang, cats, listing, category: lc, isOwner, userId: user?.id ?? null }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -170,9 +174,10 @@ async function CategoryView({ site, lang, cats, category, sp }: {
 
 const COND: Record<string, Key> = { new: 'cond_new', like_new: 'cond_like_new', used: 'cond_used', for_parts: 'cond_for_parts' }
 
-async function ListingView({ site, lang, cats, listing, category, isOwner }: {
+async function ListingView({ site, lang, cats, listing, category, isOwner, userId }: {
   site: Awaited<ReturnType<typeof getContext>>['site']; lang: Lang
   cats: Awaited<ReturnType<typeof getCategories>>; listing: ListingFull; category: Category; isOwner: boolean
+  userId: string | null
 }) {
   const top = topOf(category)
   const fields = fieldsOf(category)
@@ -187,6 +192,9 @@ async function ListingView({ site, lang, cats, listing, category, isOwner }: {
     findListings(site, cats.visibleIds, { categoryIds: [listing.category_id], limit: 5 }),
     isOwner ? null : q('update listings set views = views + 1 where id = $1', [listing.id]),
   ])
+  const [conv] = userId && !isOwner
+    ? await q<{ id: string }>('select id::text from conversations where listing_id = $1 and buyer_id = $2', [listing.id, userId])
+    : []
   const more = similar.filter(s => s.id !== listing.id).slice(0, 4)
   const initials = listing.seller_name.split(/\s+/).map(w => w[0]).join('').slice(0, 2)
   return (
@@ -197,8 +205,9 @@ async function ListingView({ site, lang, cats, listing, category, isOwner }: {
           {isOwner && (
             <div className="k-owner-bar">
               {listing.status !== 'active' && <b>{t(lang, `st_${listing.status}` as Key)}</b>}
+              {listing.status === 'held' && <span className="k-owner-note">{t(lang, 'held_note')}</span>}
               <Link className="k-btn k-btn--sm" href="/minu">{t(lang, 'my_listings')}</Link>
-              {listing.status !== 'removed' && <Link className="k-btn k-btn--sm" href={`/lisa?id=${listing.id}`}><Pencil size={16} aria-hidden />{t(lang, 'edit')}</Link>}
+              {!['removed', 'blocked'].includes(listing.status) && <Link className="k-btn k-btn--sm" href={`/lisa?id=${listing.id}`}><Pencil size={16} aria-hidden />{t(lang, 'edit')}</Link>}
             </div>
           )}
           {listing.photos.length > 0 ? (
@@ -251,9 +260,15 @@ async function ListingView({ site, lang, cats, listing, category, isOwner }: {
             <div className="k-big-price">{formatPrice(lang, listing.price_cents, listing.price_type)}</div>
             {listing.price_type === 'negotiable' && listing.price_cents != null && <span className="k-muted">{t(lang, 'negotiable')}</span>}
             <PhoneButton id={listing.id} label={t(lang, 'show_phone')} />
-            <button className="k-btn k-btn--block" type="button" disabled title={t(lang, 'coming_soon')}>
-              <MessageCircle size={18} aria-hidden />{t(lang, 'send_message')} <small>({t(lang, 'coming_soon')})</small>
-            </button>
+            {isOwner ? null : conv ? (
+              <Link className="k-btn k-btn--block" href={`/minu/sonumid/${conv.id}`}><MessageCircle size={18} aria-hidden />{t(lang, 'open_chat')}</Link>
+            ) : userId ? (
+              <MessageBox listingId={listing.id} l={{ write: t(lang, 'write_seller'), placeholder: t(lang, 'message_ph'), send: t(lang, 'send') }} />
+            ) : (
+              <Link className="k-btn k-btn--block" href={`/sisene?next=${encodeURIComponent(listingUrl(listing))}`}>
+                <MessageCircle size={18} aria-hidden />{t(lang, 'login_to_message')}
+              </Link>
+            )}
           </div>
           <div className="k-panel k-stack">
             <span className="k-muted">{t(lang, 'seller')}</span>
@@ -265,9 +280,12 @@ async function ListingView({ site, lang, cats, listing, category, isOwner }: {
               </div>
             </div>
           </div>
-          <span className="k-muted" style={{ display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
-            <Flag size={14} aria-hidden />{t(lang, 'report')} ({t(lang, 'coming_soon')})
-          </span>
+          {!isOwner && listing.status === 'active' && (
+            <ReportForm listingId={listing.id} reasons={REASONS.map(r => ({ v: r, label: t(lang, `r_${r}` as Key) }))} l={{
+              report: t(lang, 'report'), title: t(lang, 'report_title'), note: t(lang, 'report_note'),
+              send: t(lang, 'report_send'), thanks: t(lang, 'report_thanks'),
+            }} />
+          )}
         </aside>
       </div>
       {more.length > 0 && (

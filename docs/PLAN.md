@@ -79,7 +79,7 @@ business seller accounts and bulk feeds, price history, a map view, and a mobile
 
 ## Phases (one small, checkable step at a time)
 
-Status 2026-12-03: phases 1–4 are done. Phase 6 is shown as a demo: `/demo` (widget),
+Status 2026-12-03: phases 1–5 are done. Phase 6 is shown as a demo: `/demo` (widget),
 `/api/v1/listings` and the "View: kava turg" switch on the test URL.
 Phase 4 runs in **demo mode** on the test URL (`AUTH_DEMO=1`): the login link and the SMS code are
 shown on screen. Before launch it needs: Resend + a verified kuuluta.ee sending domain, an SMS provider
@@ -91,7 +91,7 @@ shown on screen. Before launch it needs: Resend + a verified kuuluta.ee sending 
    Seed the EE category tree. *Check:* the category tree renders.
 3. **Browse + listing pages** (read-only, with test data). *Check:* category → listing on a phone.
 4. **Accounts + post a listing + photos** ✅. *Check:* post a real listing end to end.
-5. **Messages + moderation + admin**.
+5. **Messages + moderation + admin** ✅. *Check:* buyer ↔ seller chat, report → queue, admin approve/remove/block.
 6. **Add-on mode A + widget B** on one host site (pick one: forum or tvguide).
 7. **kuuluta.ee launch**, then LV/LT.
 

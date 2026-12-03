@@ -44,6 +44,23 @@ and demo listings are inserted only when the table is empty. Postgres is on the 
 - `AUTH_DEMO=1` only works on hosts that are not a site's own domain (the Railway URL, localhost). On
   kuuluta.ee it is ignored, so login there needs Resend and phone checks need an SMS provider.
 
+## Messages and moderation
+
+- **Messages** (`/minu/sonumid`): "Kirjuta müüjale" on a listing starts one conversation per buyer and
+  listing. Unread counts appear in the network bar and the tab bar, and the thread refreshes every 15 s.
+  Either side can block the other. An e-mail notice (at most 1 per conversation per 30 min) is sent
+  once Resend is configured.
+- **Reports**: the flag under the seller box. Reports from 3 different people (or IPs) put a live
+  listing on hold.
+- **Automatic checks** when a listing is saved (`lib/moderation.ts`): moderation words (editable),
+  the same photo (64-bit dHash) used by another account, and 6+ listings in 10 minutes. A hit puts the
+  listing on hold (`status = 'held'`) instead of publishing it.
+- **Admin** (`/adm1n`, English, a 404 for everyone else): a queue of held and reported listings
+  (approve, remove with a reason, dismiss, block the seller), users (search, block, make admin),
+  moderation words, and an action log. The first admin is whoever opens
+  `/adm1n/claim?t=$ADMIN_CLAIM_TOKEN` while logged in; after that the link is gone. Before launch,
+  move it to `adm1n.kuuluta.ee` behind Cloudflare Access.
+
 ## Add-on modes
 
 | Mode | How |

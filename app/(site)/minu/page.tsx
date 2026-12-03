@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { BadgeCheck, LogOut, Plus } from 'lucide-react'
+import { BadgeCheck, LogOut, MessageCircle, Plus, ShieldCheck } from 'lucide-react'
 import { getContext } from '@/lib/site'
 import { phoneLabels, t, type Key } from '@/lib/i18n'
 import { requireUser } from '@/lib/auth'
@@ -8,6 +8,7 @@ import { q } from '@/lib/db'
 import { formatDate, formatPrice } from '@/lib/format'
 import { listingUrl } from '@/lib/listings'
 import { thumbUrl } from '@/lib/photos'
+import { unreadCount } from '@/lib/messages'
 import { logout } from '@/app/actions/auth'
 import { listingAction } from '@/app/actions/listings'
 import { NameForm } from '../../components/NameForm'
@@ -21,20 +22,31 @@ export async function generateMetadata(): Promise<Metadata> {
 type Row = {
   id: string; title: string; category_path: string; price_cents: number | null; price_type: string
   status: string; views: number; created_at: string; expires_at: string; photo_url: string | null
+  moderation_note: string | null
 }
 
 export default async function AccountPage() {
   const { lang } = await getContext()
   const user = await requireUser('/minu')
   const rows = await q<Row>(
-    `select l.id::text, l.title, c.path category_path, l.price_cents, l.price_type, l.views, l.created_at, l.expires_at,
+    `select l.id::text, l.title, c.path category_path, l.price_cents, l.price_type, l.views, l.created_at, l.expires_at, l.moderation_note,
             case when l.status = 'active' and l.expires_at <= now() then 'expired' else l.status end status,
             (select url from listing_photos p where p.listing_id = l.id order by sort limit 1) photo_url
        from listings l join categories c on c.id = l.category_id
-      where l.user_id = $1 order by (l.status = 'removed'), l.created_at desc`, [user.id])
+      where l.user_id = $1 order by (l.status in ('removed', 'blocked')), l.created_at desc`, [user.id])
+  const unread = await unreadCount(user.id)
 
   return (
     <div className="k-narrow k-narrow--wide k-stack" style={{ gap: 24 }}>
+      <div className="k-quick">
+        <Link href="/minu/sonumid" className="k-panel k-quick-item">
+          <MessageCircle size={20} aria-hidden /><span>{t(lang, 'messages')}</span>
+          {unread > 0 && <span className="k-count">{unread}</span>}
+        </Link>
+        {user.is_admin && (
+          <Link href="/adm1n" className="k-panel k-quick-item"><ShieldCheck size={20} aria-hidden /><span>Admin</span></Link>
+        )}
+      </div>
       <div className="k-section-head" style={{ margin: 0 }}>
         <h1 className="k-page-title" style={{ margin: 0 }}>{t(lang, 'my_listings')}</h1>
         <Link href="/lisa" className="k-btn k-btn--accent"><Plus size={18} aria-hidden />{t(lang, 'post')}</Link>
@@ -45,7 +57,7 @@ export default async function AccountPage() {
       ) : (
         <ul className="k-mylist">
           {rows.map(r => (
-            <li key={r.id} className={`k-panel k-myrow${r.status === 'removed' ? ' is-off' : ''}`}>
+            <li key={r.id} className={`k-panel k-myrow${['removed', 'blocked'].includes(r.status) ? ' is-off' : ''}`}>
               <a href={listingUrl(r)} className="k-myrow-ph" tabIndex={-1} aria-hidden>
                 {r.photo_url ? <img src={thumbUrl(r.photo_url)} alt="" /> : null}
               </a>
@@ -59,10 +71,10 @@ export default async function AccountPage() {
                 </div>
               </div>
               <div className="k-myrow-actions">
-                {r.status !== 'removed' && <Link className="k-btn k-btn--sm" href={`/lisa?id=${r.id}`}>{t(lang, 'edit')}</Link>}
-                {r.status !== 'removed' && <Op id={r.id} op="renew" label={t(lang, 'renew')} />}
-                {r.status !== 'removed' && <Op id={r.id} op="remove" label={t(lang, 'take_down')} />}
-                {r.status === 'removed' && <Op id={r.id} op="republish" label={t(lang, 'republish')} />}
+                {!['removed', 'blocked'].includes(r.status) && <Link className="k-btn k-btn--sm" href={`/lisa?id=${r.id}`}>{t(lang, 'edit')}</Link>}
+                {['active', 'expired'].includes(r.status) && <Op id={r.id} op="renew" label={t(lang, 'renew')} />}
+                {['active', 'expired', 'held'].includes(r.status) && <Op id={r.id} op="remove" label={t(lang, 'take_down')} />}
+                {r.status === 'removed' && !r.moderation_note && <Op id={r.id} op="republish" label={t(lang, 'republish')} />}
               </div>
             </li>
           ))}

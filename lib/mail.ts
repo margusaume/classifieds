@@ -14,13 +14,18 @@ const BODY: Record<Lang, (url: string, site: string) => string> = {
 
 export const mailConfigured = () => !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM)
 
-/** Sends the login link through Resend. Throws when mail is not configured or Resend refuses. */
-export async function sendLoginMail(to: string, url: string, lang: Lang, siteName: string) {
+/** Plain-text e-mail through Resend. Throws when mail is not configured or Resend refuses. */
+export async function sendMail(to: string, subject: string, text: string) {
   if (!mailConfigured()) throw new Error('mail not configured')
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.MAIL_FROM, to, subject: SUBJECT[lang], text: BODY[lang](url, siteName) }),
+    body: JSON.stringify({ from: process.env.MAIL_FROM, to, subject, text }),
   })
   if (!r.ok) throw new Error(`resend ${r.status}`)
+}
+
+/** Sends the login link. Throws when mail is not configured or Resend refuses. */
+export async function sendLoginMail(to: string, url: string, lang: Lang, siteName: string) {
+  await sendMail(to, SUBJECT[lang], BODY[lang](url, siteName))
 }
