@@ -12,6 +12,7 @@ import { SearchBox } from '../components/SearchBox'
 import { LangSwitch, SiteSwitch } from '../components/Switches'
 import { TabBar } from '../components/TabBar'
 import { NetworkBar } from '../components/NetworkBar'
+import { AccountControl } from '../components/AccountControl'
 import { ThemeScript, ThemeToggle } from '../components/Theme'
 import { networkIdForSite } from '@/lib/network'
 import { unreadCount } from '@/lib/messages'
@@ -46,9 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={lang} data-skin={site.skin} className={inter.variable} suppressHydrationWarning>
       <head><ThemeScript /></head>
       <body>
-        <NetworkBar current={networkIdForSite(site.id)} lang={lang}
-          user={user ? { name: user.name, picture: user.picture, unread, isAdmin: user.is_admin } : null}
-          l={{ network: t(lang, 'network'), login: t(lang, 'login'), my_listings: t(lang, 'my_listings'), my_account: t(lang, 'my_account'), logout: t(lang, 'logout'), messages: t(lang, 'messages') }} />
+        <NetworkBar current={networkIdForSite(site.id)} lang={lang} label={t(lang, 'network')} />
         <div className="k-banner">
           <div className="k-wrap">
             <span>{t(lang, 'demo_banner')}</span>
@@ -71,9 +70,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <SearchBox placeholder={t(lang, 'search_placeholder')} />
             </div>
             <div className="k-header-actions">
-              <LangSwitch lang={lang} />
-              <ThemeToggle l={{ dark: t(lang, 'dark_mode'), light: t(lang, 'light_mode') }} />
+              <span className="k-hide-phone"><LangSwitch lang={lang} /></span>
               <Link href="/lisa" className="k-btn k-btn--accent k-hide-mobile"><Plus size={18} strokeWidth={2} aria-hidden />{t(lang, 'post')}</Link>
+              <ThemeToggle l={{ dark: t(lang, 'dark_mode'), light: t(lang, 'light_mode') }} />
+              <AccountControl
+                user={user ? { name: user.name, picture: user.picture, unread, isAdmin: user.is_admin } : null}
+                l={{ login: t(lang, 'login'), my_listings: t(lang, 'my_listings'), my_account: t(lang, 'my_account'), logout: t(lang, 'logout'), messages: t(lang, 'messages') }} />
             </div>
           </div>
         </header>
@@ -81,6 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <footer className="k-footer">
           <div className="k-wrap">
             <span>© 2026 {site.name}</span>
+            <span className="k-show-phone"><LangSwitch lang={lang} /></span>
             <nav>
               <Link href="/kategooriad">{t(lang, 'all_categories')}</Link>
               <Link href="/lisa">{t(lang, 'post')}</Link>
