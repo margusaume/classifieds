@@ -16,7 +16,8 @@ const DAYS = 60
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex')
 export const newToken = () => randomBytes(32).toString('base64url')
 
-/** Show login links / SMS codes on screen instead of sending them. Test URL only. */
+/** Show login links / SMS codes on screen instead of sending them. Callers must also require
+ *  `isDemoHost` (a host that is not a site's real domain), so this can never work on kuuluta.ee. */
 export const isAuthDemo = () => process.env.AUTH_DEMO === '1'
 
 export async function origin() {

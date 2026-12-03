@@ -29,8 +29,8 @@ export async function requestLogin(_prev: LoginState, fd: FormData): Promise<Log
   const o = await origin()
   // The link is built from the request host: only hosts we serve may appear in an e-mail.
   const host = new URL(o).hostname
-  const { sites } = await getContext()
-  const known = host === 'localhost' || host === process.env.RAILWAY_PUBLIC_DOMAIN || sites.some(s => s.domains.includes(host))
+  const { sites, isDemoHost } = await getContext()
+  const known = host === 'localhost' || host.endsWith('.up.railway.app') || sites.some(s => s.domains.includes(host))
   if (!known) return { error: t(lang, 'err_generic') }
   const url = `${o}/sisene/kinnita?t=${token}`
   if (mailConfigured()) {
@@ -40,7 +40,7 @@ export async function requestLogin(_prev: LoginState, fd: FormData): Promise<Log
     }
     return { sentTo: email }
   }
-  if (isAuthDemo()) return { sentTo: email, demoUrl: url }
+  if (isAuthDemo() && isDemoHost) return { sentTo: email, demoUrl: url }
   return { error: t(lang, 'err_mail') }
 }
 
@@ -75,12 +75,13 @@ export async function saveName(_prev: FormState, fd: FormData): Promise<FormStat
 }
 
 export async function sendPhoneCode(_prev: FormState, fd: FormData): Promise<FormState> {
-  const { lang } = await getContext()
+  const { lang, isDemoHost } = await getContext()
+  const demo = isAuthDemo() && isDemoHost
   const u = await getUser()
   if (!u) return { error: t(lang, 'err_generic') }
   const phone = normalisePhone(String(fd.get('phone') ?? ''))
   if (!phone) return { error: t(lang, 'err_phone') }
-  if (!smsConfigured() && !isAuthDemo()) return { error: t(lang, 'err_sms') }
+  if (!smsConfigured() && !demo) return { error: t(lang, 'err_sms') }
   if (!(await allow(`sms:u:${u.id}`, 5, 3600)) || !(await allow(`sms:p:${phone}`, 5, 3600))) {
     return { error: t(lang, 'err_rate') }
   }

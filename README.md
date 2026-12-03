@@ -39,7 +39,8 @@ and demo listings are inserted only when the table is empty. Postgres is on the 
 - **My listings** (`/minu`): renew for 30 days, take down, publish again, name and phone.
 - **Limits**: 5 login mails per address per hour (20 per IP), 5 SMS per hour, 120 uploads per hour,
   20 new listings per day. There is also a honeypot field.
-- `AUTH_DEMO=1` is for the Railway test URL only. Remove it before a real domain goes live.
+- `AUTH_DEMO=1` only works on hosts that are not a site's own domain (the Railway URL, localhost). On
+  kuuluta.ee it is ignored, so login there needs Resend and phone checks need an SMS provider.
 
 ## Add-on modes
 
