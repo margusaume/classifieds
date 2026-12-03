@@ -19,7 +19,7 @@ CSS `.k-net*` and `.k-acct*` in `app/globals.css`.
 
 | Site | Repo | Bar "current" item | List loader (v3) |
 |---|---|---|---|
-| kava.ee (+ other tvguide hosts) | margusaume/tvstart-tvguide | kava | to do |
+| kava.ee (+ other tvguide hosts) | margusaume/tvstart-tvguide | kava (bar switched OFF for now, see "Temporary: TEST tag") | to do |
 | foorumid.ee, arutelu.kanal.ee | margusaume/tvstart-discussions | foorumid | to do |
 | sport.kava.ee | margusaume/sport | sport | to do |
 | kuuluta.ee | margusaume/classifieds | kuuluta (kava turg → kava) | yes |
@@ -50,7 +50,7 @@ Mängud sits before Äpid: Äpid is the catch-all "everything else" entry, so it
 
 Rules:
 - **Only these links.** No logo, no icons, no "tvguide"/"TV guide" extra item, no login, no account,
-  no avatar, no badge, nothing on the right side.
+  no avatar, no badge, nothing on the right side (exception for now: the temporary TEST tag below).
 - A site's own main menu (the header row under the bar) must **not** repeat a network item as its
   last entry (e.g. no "TV-kava" at the end of the foorumid / Toidukompass / Kuhu minna menus): the bar
   already links there.
@@ -92,6 +92,24 @@ const items = await loadNetworkBar(FALLBACK)   // [{ id, url, labels: { et, ru, 
   it from the published file now and then; never edit the list there) and marks its own id as current.
 - Label for the page language; a missing label falls back to `en`, then `et`.
 - **Never fetch it in the browser**: the bar must be in the first HTML response.
+
+### Temporary: TEST tag
+
+While the bar is in testing, every site **except the tvguide hosts** shows a "TEST" tag at the bar's
+right end: inside `.k-net-wrap`, right after the `<nav class="k-net-sites">…</nav>` (not inside the
+nav, not a link):
+
+```html
+<span class="k-net-test" title="Test version">TEST</span>
+```
+
+```css
+/* temporary: network bar is in testing (2026-12-03) */ .k-net-test { flex: none; margin-left: 12px; padding: 1px 6px; border-radius: 4px; background: #FF9F0A; color: #1D1D1F; font: 700 11px/16px Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: .04em; }
+```
+
+The tvguide sites (kava.ee and the other tvguide hosts) have the bar switched **off** for now
+(tvstart-tvguide `lib/network.ts` `NETWORK_BAR_ON = false`, 2026-12-03, owner decision). Remove the
+tag (and this section) on every site when testing ends.
 
 ### Markup (use these class names on every site)
 
@@ -259,6 +277,8 @@ back to each site.
 
 ## Changelog
 
+- v3.1 (2026-12-03): temporary "TEST" tag at the bar's right end on every site except the tvguide
+  hosts, which have the bar switched off for now.
 - v3 (2026-12-03): list moved to the tvguide admin (published to cdn.tv.ee/data/network/bar.json) +
   shared server-side loader `lib/network-bar-loader.mjs`; lv/lt labels added. Look and markup unchanged.
 - v2 (2026-12-03): login moved out of the bar into each site's header (account control spec added);
