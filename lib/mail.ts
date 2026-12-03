@@ -12,7 +12,11 @@ const BODY: Record<Lang, (url: string, site: string) => string> = {
   en: (u, s) => `Hello!\n\nLog in to ${s} with this link (valid for 15 minutes):\n${u}\n\nIf you did not ask for it, you can delete this e-mail.`,
 }
 
-export const mailConfigured = () => !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM)
+/** Sender for every site in this app (add-on sites too): kuuluta.ee is the domain verified in Resend.
+ *  Not a secret, so it lives here, not in Railway variables. */
+export const MAIL_FROM = 'kuuluta.ee <noreply@kuuluta.ee>'
+
+export const mailConfigured = () => !!process.env.RESEND_API_KEY
 
 /** Plain-text e-mail through Resend. Throws when mail is not configured or Resend refuses. */
 export async function sendMail(to: string, subject: string, text: string) {
@@ -20,7 +24,7 @@ export async function sendMail(to: string, subject: string, text: string) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.MAIL_FROM, to, subject, text }),
+    body: JSON.stringify({ from: MAIL_FROM, to, subject, text }),
   })
   if (!r.ok) throw new Error(`resend ${r.status}`)
 }
