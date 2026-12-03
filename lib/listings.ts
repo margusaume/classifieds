@@ -52,7 +52,7 @@ export async function findListings(site: Site, visibleIds: number[], f: Filter) 
 }
 
 export type ListingFull = ListingRow & {
-  status: string; site_only: boolean; user_id: string; seller_name: string; seller_since: string
+  status: string; site_only: boolean; user_id: string; seller_name: string; seller_since: string; seller_phone: boolean
   photos: { url: string; width: number | null; height: number | null }[]
 }
 
@@ -61,6 +61,7 @@ export async function getListing(id: string): Promise<ListingFull | null> {
   const [row] = await q<ListingFull>(
     `select ${COLS}, case when l.status = 'active' and l.expires_at <= now() then 'expired' else l.status end as status,
             l.site_only, l.user_id, u.name as seller_name, u.created_at as seller_since,
+            u.phone is not null and u.phone_verified_at is not null as seller_phone,
             coalesce((select json_agg(json_build_object('url', p.url, 'width', p.width, 'height', p.height) order by p.sort)
                         from listing_photos p where p.listing_id = l.id), '[]') as photos
        from listings l join categories c on c.id = l.category_id join users u on u.id = l.user_id

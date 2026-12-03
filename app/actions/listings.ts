@@ -28,9 +28,12 @@ function parsePrice(raw: string): number | null {
 export async function saveListing(_prev: PostState, fd: FormData): Promise<PostState> {
   const { site, lang } = await getContext()
   const user = await getUser()
-  if (!user || !user.phone_verified_at) return { error: t(lang, 'err_generic') }
+  if (!user) return { error: t(lang, 'err_generic') }
   if (user.blocked_at) return { error: t(lang, 'err_blocked') }
   if (String(fd.get('website') ?? '')) return { error: t(lang, 'err_generic') } // honeypot
+
+  const sellerName = String(fd.get('seller_name') ?? '').trim().replace(/\s+/g, ' ')
+  if (sellerName.length < 2 || sellerName.length > 60) return { error: t(lang, 'err_name') }
 
   const editId = String(fd.get('id') ?? '')
   if (editId && !/^\d{1,18}$/.test(editId)) return { error: t(lang, 'err_generic') }
@@ -78,6 +81,7 @@ export async function saveListing(_prev: PostState, fd: FormData): Promise<PostS
   let id = editId
   try {
     await client.query('begin')
+    if (sellerName !== user.name) await client.query('update users set name = $2 where id = $1', [user.id, sellerName])
     if (editId) {
       const r = await client.query(
         `update listings set category_id = $3, title = $4, description = $5, price_cents = $6, price_type = $7,

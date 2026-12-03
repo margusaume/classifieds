@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { BadgeCheck, LogOut, MessageCircle, Plus, ShieldCheck } from 'lucide-react'
 import { getContext } from '@/lib/site'
 import { phoneLabels, t, type Key } from '@/lib/i18n'
-import { requireUser } from '@/lib/auth'
+import { isAuthDemo, requireUser } from '@/lib/auth'
+import { smsConfigured } from '@/lib/sms'
 import { q } from '@/lib/db'
 import { formatDate, formatPrice } from '@/lib/format'
 import { listingUrl } from '@/lib/listings'
@@ -26,8 +27,10 @@ type Row = {
 }
 
 export default async function AccountPage() {
-  const { lang } = await getContext()
+  const { lang, isDemoHost } = await getContext()
   const user = await requireUser('/minu')
+  // Phone check is optional; offer it only where a code can actually reach the user.
+  const canVerifyPhone = smsConfigured() || (isAuthDemo() && isDemoHost)
   const rows = await q<Row>(
     `select l.id::text, l.title, c.path category_path, l.price_cents, l.price_type, l.views, l.created_at, l.expires_at, l.moderation_note,
             case when l.status = 'active' and l.expires_at <= now() then 'expired' else l.status end status,
@@ -87,7 +90,7 @@ export default async function AccountPage() {
         <NameForm name={user.name} l={{ name: t(lang, 'your_name'), save: t(lang, 'save'), saved: t(lang, 'saved') }} />
         {user.phone_verified_at ? (
           <div className="k-muted">{t(lang, 'phone')}: <b className="k-text">{user.phone}</b> <BadgeCheck size={16} className="k-ok-icon" aria-label={t(lang, 'verified')} /></div>
-        ) : (
+        ) : canVerifyPhone && (
           <>
             <div className="k-muted">{t(lang, 'phone_sub')}</div>
             <PhoneVerify name={user.name} askName={false} l={phoneLabels(lang)} />

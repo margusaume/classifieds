@@ -1,14 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ShieldCheck } from 'lucide-react'
 import { getContext } from '@/lib/site'
-import { phoneLabels, pick, t, type Lang } from '@/lib/i18n'
+import { pick, t, type Lang } from '@/lib/i18n'
 import { requireUser } from '@/lib/auth'
 import { q } from '@/lib/db'
 import { fieldsOf, getCategories, type Category } from '@/lib/categories'
 import { cities } from '@/lib/listings'
 import { MAX_PHOTOS, thumbUrl } from '@/lib/photos'
-import { PhoneVerify } from '../../components/PhoneVerify'
 import { PostForm, type Initial, type LeafOpt, type TopOpt } from './PostForm'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,24 +34,6 @@ export default async function PostPage({ searchParams }: { searchParams: Promise
   const user = await requireUser(editId ? `/lisa?id=${editId}` : '/lisa')
   const heading = t(lang, editId ? 'edit_listing' : 'post')
 
-  if (!user.phone_verified_at) {
-    return (
-      <div className="k-narrow">
-        <h1 className="k-page-title">{heading}</h1>
-        <div className="k-panel k-stack">
-          <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-            <span className="k-icon-box" style={{ background: 'var(--k-accent-soft)', color: 'var(--k-accent)' }}><ShieldCheck size={22} strokeWidth={1.5} aria-hidden /></span>
-            <div>
-              <h2 style={{ font: 'var(--k-tile-title)', margin: '0 0 4px' }}>{t(lang, 'phone_title')}</h2>
-              <p className="k-muted" style={{ margin: 0 }}>{t(lang, 'phone_sub')}</p>
-            </div>
-          </div>
-          <PhoneVerify name={user.name} askName l={phoneLabels(lang)} />
-        </div>
-      </div>
-    )
-  }
-
   const cats = await getCategories(site)
   const tops: TopOpt[] = cats.roots.map(r => ({ id: r.id, label: pick(r.names, lang), leaves: leaves(r, lang) }))
   let initial: Initial = {}
@@ -77,13 +57,13 @@ export default async function PostPage({ searchParams }: { searchParams: Promise
   return (
     <div className="k-narrow k-narrow--wide">
       <h1 className="k-page-title">{heading}</h1>
-      <PostForm tops={tops} initial={initial} cities={await cities(site)} maxPhotos={MAX_PHOTOS} l={{
+      <PostForm tops={tops} initial={initial} sellerName={user.name} cities={await cities(site)} maxPhotos={MAX_PHOTOS} l={{
         category: L('category'), choose: L('choose'), title: L('title'), title_hint: L('title_hint'), description: L('description'),
         photos: L('photos'), photos_hint: L('photos_hint'), add_photos: L('add_photos'), uploading: L('uploading'),
         remove: L('remove'), make_cover: L('make_cover'), price_type: L('price_type'), pt_fixed: L('pt_fixed'),
         pt_negotiable: L('pt_negotiable'), free: L('free'), swap: L('swap'), price_eur: L('price_eur'), condition: L('condition'),
         cond_new: L('cond_new'), cond_like_new: L('cond_like_new'), cond_used: L('cond_used'), cond_for_parts: L('cond_for_parts'),
-        city: L('city'), submit: L(editId ? 'save_changes' : 'publish'), err_upload: L('err_upload'),
+        city: L('city'), your_name: L('your_name'), submit: L(editId ? 'save_changes' : 'publish'), err_upload: L('err_upload'),
       }} />
     </div>
   )

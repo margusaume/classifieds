@@ -33,8 +33,10 @@ and demo listings are inserted only when the table is empty. Postgres is on the 
   network's shared Firebase project (`FIREBASE_*`), the same account as kava.ee, foorumid.ee and
   app.tvstart.com. The network bar at the top is specified in
   [docs/modules/network-bar.md](docs/modules/network-bar.md). Sessions are random tokens in an httpOnly cookie, stored as sha256.
-- **Phone check** before the first listing: SMS code (6 digits, 10 min, 5 tries). There is no SMS provider
-  yet, so only `AUTH_DEMO=1` can verify phones (the code is shown on screen).
+- **Posting needs only a verified e-mail** (magic link or Google). The seller sets the name buyers see in the post form.
+- **Phone is optional** (owner's decision 2026-12-03): SMS code (6 digits, 10 min, 5 tries); only a checked number
+  gets the "show number" button. There is no SMS provider yet, so the phone step is shown only where a code can
+  arrive: with `AUTH_DEMO=1` on a test host (code on screen). On kuuluta.ee it is hidden until a provider is added.
 - **Posting** (`/lisa`, edit with `/lisa?id=`): category → title → photos → description and category fields →
   price. Photos go to `/api/uploads`, are re-encoded to WebP (1600 px plus a 480×360 thumbnail, which also
   drops EXIF/GPS) and stored in the bucket; `/p/<id>-l.webp` serves them.
@@ -42,7 +44,7 @@ and demo listings are inserted only when the table is empty. Postgres is on the 
 - **Limits**: 5 login mails per address per hour (20 per IP), 5 SMS per hour, 120 uploads per hour,
   20 new listings per day. There is also a honeypot field.
 - `AUTH_DEMO=1` only works on hosts that are not a site's own domain (the Railway URL, localhost). On
-  kuuluta.ee it is ignored, so login there needs Resend and phone checks need an SMS provider.
+  kuuluta.ee it is ignored, so login there needs Resend (phone checks stay hidden until an SMS provider is added).
 
 ## Messages and moderation
 

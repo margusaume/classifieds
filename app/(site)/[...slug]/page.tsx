@@ -259,7 +259,7 @@ async function ListingView({ site, lang, cats, listing, category, isOwner, userI
           <div className="k-panel k-stack">
             <div className="k-big-price">{formatPrice(lang, listing.price_cents, listing.price_type)}</div>
             {listing.price_type === 'negotiable' && listing.price_cents != null && <span className="k-muted">{t(lang, 'negotiable')}</span>}
-            <PhoneButton id={listing.id} label={t(lang, 'show_phone')} />
+            {listing.seller_phone && <PhoneButton id={listing.id} label={t(lang, 'show_phone')} />}
             {isOwner ? null : conv ? (
               <Link className="k-btn k-btn--block" href={`/minu/sonumid/${conv.id}`}><MessageCircle size={18} aria-hidden />{t(lang, 'open_chat')}</Link>
             ) : userId ? (

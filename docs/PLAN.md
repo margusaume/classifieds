@@ -44,8 +44,9 @@ login and one inbox.
   e-mail alerts.
 - **Search**: Postgres full-text search plus trigram matching. No Elasticsearch until the
   data needs it.
-- **Accounts**: e-mail magic link + Google login. Phone verification before the first listing
-  (to fight spam). Smart-ID / Mobile-ID later, for a "verified seller" badge.
+- **Accounts**: e-mail magic link + Google login; a verified e-mail is enough to post (2026-12-03). Phone
+  verification is optional for now (an SMS provider later; maybe required again for risky categories).
+  Smart-ID / Mobile-ID later, for a "verified seller" badge.
 - **Messages**: buyer ↔ seller chat inside the site, with e-mail notification. Phone numbers
   are hidden behind a "show number" click (stops scrapers).
 - **Moderation**: report button, a moderation queue in /admin, banned words and duplicate-photo
@@ -82,8 +83,8 @@ business seller accounts and bulk feeds, price history, a map view, and a mobile
 Status 2026-12-03: phases 1–5 are done. Phase 6 is shown as a demo: `/demo` (widget),
 `/api/v1/listings` and the "View: kava turg" switch on the test URL.
 Phase 4 runs in **demo mode** on the test URL (`AUTH_DEMO=1`): the login link and the SMS code are
-shown on screen. Before launch it needs: Resend + a verified kuuluta.ee sending domain, an SMS provider
-(e.g. Messente), and a Google OAuth client.
+shown on screen. Before launch it needs: Resend + a verified kuuluta.ee sending domain and the Firebase
+authorized domains. An SMS provider (e.g. Messente) is optional: phone check is not required to post.
 
 1. **Skeleton**: Next.js app, `/api/health`, DB connection, migrations runner, deploy to Railway
    URL. *Check:* the Railway URL shows "ok, db connected".

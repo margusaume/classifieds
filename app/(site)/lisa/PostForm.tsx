@@ -13,10 +13,10 @@ export type Initial = {
 type L = Record<
   'category' | 'choose' | 'title' | 'title_hint' | 'description' | 'photos' | 'photos_hint' | 'add_photos' | 'uploading'
   | 'remove' | 'make_cover' | 'price_type' | 'pt_fixed' | 'pt_negotiable' | 'free' | 'swap' | 'price_eur' | 'condition'
-  | 'cond_new' | 'cond_like_new' | 'cond_used' | 'cond_for_parts' | 'city' | 'submit' | 'err_upload', string>
+  | 'cond_new' | 'cond_like_new' | 'cond_used' | 'cond_for_parts' | 'city' | 'your_name' | 'submit' | 'err_upload', string>
 
-export function PostForm({ tops, initial, cities, maxPhotos, l }: {
-  tops: TopOpt[]; initial: Initial; cities: string[]; maxPhotos: number; l: L
+export function PostForm({ tops, initial, sellerName, cities, maxPhotos, l }: {
+  tops: TopOpt[]; initial: Initial; sellerName: string; cities: string[]; maxPhotos: number; l: L
 }) {
   const [state, action, pending] = useActionState<PostState, FormData>(saveListing, {})
   const initialTop = tops.find(t => t.leaves.some(x => x.id === initial.category_id))
@@ -178,6 +178,13 @@ export function PostForm({ tops, initial, cities, maxPhotos, l }: {
             <input className="k-input" name="price" inputMode="decimal" required={priceType === 'fixed'} defaultValue={initial.price} placeholder="0" />
           </label>
         )}
+      </section>
+
+      <section className="k-panel k-stack">
+        <label className="k-field" style={{ maxWidth: 360 }}>
+          <span>{l.your_name}</span>
+          <input className="k-input" name="seller_name" required minLength={2} maxLength={60} defaultValue={sellerName} autoComplete="name" />
+        </label>
       </section>
 
       {state.error && <p className="k-error" role="alert">{state.error}</p>}
