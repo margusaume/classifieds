@@ -24,6 +24,14 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: `${site.name} — ${t(lang, 'hero_title')}`, template: `%s · ${site.name}` },
     description: t(lang, 'hero_title'),
     robots: { index: false, follow: false }, // test version: keep out of search engines
+    // One icon set per skin (public/icons/<skin>.*), so a host site's marketplace gets its own colour.
+    icons: {
+      icon: [
+        { url: `/icons/${site.skin}.svg`, type: 'image/svg+xml' },
+        { url: `/icons/${site.skin}-32.png`, sizes: '32x32', type: 'image/png' },
+      ],
+      apple: `/icons/${site.skin}-180.png`,
+    },
   }
 }
 
