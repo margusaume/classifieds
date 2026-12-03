@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Network bar list + test notice from the tvguide admin (cached a day in memory; list falls back to the
   // built-in copy, the notice fails hidden). kuuluta shows the notice text in its own .k-banner row.
   const [user, network, notice] = await Promise.all([getUser(), loadNetworkBar(NETWORK) as Promise<NetworkItem[]>, loadNetworkNotice()])
-  const noticeLine: string | null = noticeText(notice, 'kuuluta', lang)
+  const noticeLine: string | null = noticeText(notice, networkIdForSite(site.id), lang)
   const unread = user ? await unreadCount(user.id) : 0
   const isAddon = site.category_paths.length > 0
   return (
