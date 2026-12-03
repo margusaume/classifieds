@@ -1,61 +1,211 @@
-# Module: network bar (group header)
+# Module: network bar + account control (v2, 2026-12-03)
 
-A thin strip at the very top of **every site in the network**. It lists all the sites and holds the
-one login. Each site's own header (logo, search, menu) sits directly under it. It is the same on every
-site: same order, same labels, same height, same behaviour. Only the "current" item differs.
+Two shared pieces that must look **identical on every site in the network**:
 
-Reference implementation: kuuluta.ee (`margusaume/classifieds`):
-`lib/network.ts`, `app/components/NetworkBar.tsx`, `NetLoginLink.tsx`, `NetworkLogin.tsx`,
-`app/api/auth/firebase/route.ts`, `lib/firebase.ts`, CSS `.k-net*` in `app/globals.css`, and the tokens
-`--k-net-*` in `styles/skins/default.css`.
+1. **Network bar** — the thin dark strip at the very top of every page. Site links only.
+2. **Account control** — the login button / user menu. It is **not** in the bar: it sits in each
+   site's own header row, on the same line as the site's logo, because each site has its own
+   login and session.
 
-## Principles
+This file is the single source of truth. Change it here first, then on every site. Other repos keep
+only a pointer to this file (`docs/modules/network-bar.md` → "see margusaume/classifieds").
 
-1. **Laconic.** One line, small text, no icons or logos for the sites, no dropdowns besides the user menu.
-2. **Same everywhere.** The list below is the single source. Change it here first, then on every site.
-3. **One identity.** All sites use the same Firebase project, so one Google account = one user (same
-   Firebase UID) everywhere. Each site keeps its own session cookie (the domains differ, so cookies
-   cannot be shared).
-4. **Light.** The Firebase SDK is loaded only when someone clicks "Continue with Google", never on page load.
+Reference implementation: kuuluta.ee (`margusaume/classifieds`): `lib/network.ts`,
+`app/components/NetworkBar.tsx`, `app/components/AccountControl.tsx`, CSS `.k-net*` and `.k-acct*` in
+`app/globals.css`.
 
-## The list (order matters)
+## Sites using it
 
-| id | Label et / ru / en | URL |
+| Site | Repo | Bar "current" item |
 |---|---|---|
-| kava | TV-kava / Телепрограмма / TV guide | https://kava.ee |
-| foorumid | Foorumid / Форумы / Forums | https://foorumid.ee |
-| sport | Sport / Спорт / Sport | https://sport.kava.ee |
-| kuuluta | Kuulutused / Объявления / Classifieds | https://kuuluta.ee |
-| toidukompass | Toidukompass / Пищевой компас / Food compass | https://nutriscore.hei.ee |
-| apps | Äpid / Приложения / Apps | https://app.tvstart.com |
+| kava.ee (+ other tvguide hosts) | margusaume/tvstart-tvguide | kava |
+| foorumid.ee, arutelu.kanal.ee | margusaume/tvstart-discussions | foorumid |
+| sport.kava.ee | margusaume/sport | sport |
+| kuuluta.ee | margusaume/classifieds | kuuluta (kava turg → kava) |
+| nutriscore.hei.ee | margusaume/tvstart-applications-nutriscore | toidukompass |
+| app.tvstart.com | margusaume/tvstart-applications | apps |
+| kuhuminna.kanal.ee | margusaume/event | none (Kuhu minna is not in the list; owner to decide) |
+| mangud.hei.ee | (games) | mangud |
 
-## Look
+## 1. Network bar
 
-- Height 34 px, background `#1D1D1F` (dark mode `#161617`), text 13 px / weight 500, 72% white.
-  The current site is full white and weight 600. Hover gives a 12% white pill.
-- Left: the sites (scroll sideways on narrow phones, no wrapping). Right: "Log in", or the avatar
-  (Google photo or initials on the accent colour) + first name + a small menu (my items, log out).
-  Below 480 px only the avatar shows.
-- The strip is **not sticky**: it scrolls away, and the site's own header stays sticky.
-- Colours are tokens (`--k-net-bg`, `--k-net-text`, `--k-net-text-on`, `--k-net-hover`, `--k-net-h`).
-  Sites must not restyle it beyond these.
+### The list (order and wording are fixed)
 
-## Login flow (Firebase project `tvstart-tvguide-auth-2026-04`)
+| id | et | ru | en | URL |
+|---|---|---|---|---|
+| kava | TV-kava | Телепрограмма | TV guide | https://kava.ee |
+| foorumid | Foorumid | Форумы | Forums | https://foorumid.ee |
+| sport | Sport | Спорт | Sport | https://sport.kava.ee |
+| kuuluta | Kuulutused | Объявления | Classifieds | https://kuuluta.ee |
+| toidukompass | Toidukompass | Пищевой компас | Food compass | https://nutriscore.hei.ee |
+| mangud | Mängud | Игры | Games | https://mangud.hei.ee |
+| apps | Äpid | Приложения | Apps | https://app.tvstart.com |
 
-1. "Log in" goes to the site's login page (`?next=<current path>`).
-2. "Continue with Google" → Firebase `signInWithPopup` with **in-memory persistence** (Firebase stores
-   nothing in the browser) → `getIdToken()` → `signOut()`.
-3. `POST /api/auth/firebase {idToken}` (same-origin check, rate limit 30/h per IP). The server verifies the
-   token with Google's public keys (`jose`, RS256, issuer `https://securetoken.google.com/<project>`,
-   audience `<project>`), then finds the user by `firebase_uid`, else by a **verified** e-mail (and links
-   it), else creates one. Then it sets the site's own httpOnly session cookie.
-4. Sites may also offer their own fallback (kuuluta.ee: an e-mailed one-time link).
+Mängud sits before Äpid: Äpid is the catch-all "everything else" entry, so it stays last.
 
-Config, read at runtime (public values, not secrets): `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`,
-`FIREBASE_PROJECT_ID`. **Every domain must be in Firebase Console → Authentication → Settings →
-Authorized domains**, or the popup fails with `auth/unauthorized-domain`.
+Rules:
+- **Only these links.** No logo, no icons, no "tvguide"/"TV guide" extra item, no login, no account,
+  no avatar, no badge, nothing on the right side.
+- A site's own main menu (the header row under the bar) must **not** repeat a network item as its
+  last entry (e.g. no "TV-kava" at the end of the foorumid / Toidukompass / Kuhu minna menus): the bar
+  already links there.
+- The current site's link has `aria-current="page"` (white, weight 600). A site not in the list marks none.
+- Links are plain `<a href>` to the site's root (full URL, no tracking params, same tab).
+- The bar is **not sticky**: it scrolls away; the site's own header may stay sticky.
 
-## Failure modes
+### Markup (use these class names on every site)
+
+```html
+<div class="k-net">
+  <div class="k-net-wrap">
+    <nav class="k-net-sites" aria-label="Võrgustik">
+      <a href="https://kava.ee">TV-kava</a>
+      <a href="https://foorumid.ee" aria-current="page">Foorumid</a>
+      … (7 links, in order)
+    </nav>
+  </div>
+</div>
+```
+
+### CSS (copy verbatim; fixed values, no site tokens)
+
+```css
+/* network bar v2 — docs/modules/network-bar.md in margusaume/classifieds. Do not restyle. */
+.k-net { background: #1D1D1F; color: rgba(255,255,255,.72); font: 500 13px/18px Inter, "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; position: relative; z-index: 30; -webkit-font-smoothing: antialiased; }
+.k-net-wrap { box-sizing: border-box; max-width: 1264px; height: 34px; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; }
+.k-net-sites { display: flex; gap: 2px; flex: 1; min-width: 0; margin: 0 0 0 -8px; padding: 0; overflow-x: auto; scrollbar-width: none; }
+.k-net-sites::-webkit-scrollbar { display: none; }
+.k-net-sites a { flex: none; box-sizing: border-box; padding: 4px 8px; border-radius: 6px; color: inherit; font: inherit; text-decoration: none; white-space: nowrap; transition: background .15s, color .15s; }
+.k-net-sites a:hover { background: rgba(255,255,255,.12); color: #FFFFFF; }
+.k-net-sites a[aria-current="page"] { color: #FFFFFF; font-weight: 600; }
+.k-net-sites a:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -2px; }
+@media (max-width: 700px) {
+  .k-net-wrap { padding: 0 16px; }
+  .k-net-sites { padding-right: 20px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+}
+/* Dark mode: apply under the site's own dark-mode selector (e.g. [data-theme="dark"], .dark). */
+DARK .k-net { background: #161617; }
+DARK .k-net-sites a:hover { background: rgba(255,255,255,.10); }
+```
+
+### Geometry (what every site must measure the same, ±1 px)
+
+| Property | Value |
+|---|---|
+| Bar height | 34 px, full viewport width |
+| Inner container | max-width 1264 px, border-box, padding 0 32 px, centred (≤700 px: padding 0 16 px) |
+| Content box | 1200 px wide at ≥1264 px viewport |
+| First link box x | container x + 24 px (−8 px margin) → **112 px @1440, 352 px @1920** (no scrollbar) |
+| First link text x | **120 px @1440, 360 px @1920** |
+| Link font | Inter 13 px / 18 px, weight 500 (current 600), letter-spacing 0 |
+| Link padding / gap | 4 px 8 px, radius 6 px / gap 2 px |
+| Colours light | bg #1D1D1F, text rgba(255,255,255,.72), current/hover text #FFF, hover pill rgba(255,255,255,.12) |
+| Colours dark | bg #161617, hover pill rgba(255,255,255,.10), text as light |
+| Phones | one line, never wraps, scrolls sideways (scrollbar hidden), right edge fades out below 700 px |
+
+(A page with an always-visible vertical scrollbar shifts everything left by half the scrollbar width;
+that is the browser, not the bar.)
+
+**Font:** the literal family name `Inter` must resolve to Inter 500 and 600 on the page. Next.js sites
+using `next/font/google` `Inter` get that for free. Other stacks must load Inter (self-host the
+woff2 or Google Fonts `family=Inter:wght@400;500;600;700&display=swap`).
+
+**Placement:** the bar is the first element in `<body>`, above everything else including cookie
+banners' page offsets, ad slots and test-version notices.
+
+## 2. Account control (in each site's own header)
+
+Each site keeps its own login and session (its own `/login` page, its own `/auth/me` or cookie).
+Only the look is shared.
+
+### Placement
+
+In the site's own header row (the row with the logo), at the **far right**. Order on the right side:
+site-specific actions (search, language, "Lisa kuulutus" …) · theme toggle · **account control**.
+The control is vertically centred in the header row. On phones it stays visible (name hidden).
+
+### Signed out: "Logi sisse" button
+
+```html
+<a class="k-acct-login" href="/login?next=/current/path">Logi sisse</a>
+```
+(ru "Войти", en "Log in"; the `href` is the site's own login page with a return path.)
+
+### Signed in: avatar + name + caret menu
+
+```html
+<details class="k-acct">
+  <summary aria-label="Minu konto">
+    <span class="k-acct-avatar">MA<!-- or <img src=photo alt=""> --><span class="k-acct-badge">3</span></span>
+    <span class="k-acct-name">Margus</span>
+    <svg class="k-acct-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </summary>
+  <div class="k-acct-pop">
+    <a href="…">site's own items…</a>
+    <hr>
+    <button type="submit">Logi välja</button>  <!-- or <a>, whatever the site's logout needs -->
+  </div>
+</details>
+```
+- Initials: first letter of the first two words of the display name, upper case. Photo if the site has one.
+- Name: first word of the display name.
+- Badge (only on sites with notifications/messages): unread count on the avatar's top-right, hidden at 0,
+  "99+" above 99.
+- Menu: the site's own items first, then a separator, then "Logi välja" (ru "Выйти", en "Log out")
+  last. Closes on outside click / Escape.
+
+### CSS (copy verbatim)
+
+```css
+/* account control v2 — docs/modules/network-bar.md in margusaume/classifieds. */
+.k-acct-login { display: inline-flex; align-items: center; box-sizing: border-box; height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid rgba(0,0,0,.14); background: transparent; color: #1D1D1F; font: 500 14px/1 Inter, "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; text-decoration: none; white-space: nowrap; transition: background .15s; }
+.k-acct-login:hover { background: rgba(0,0,0,.05); }
+.k-acct { position: relative; }
+.k-acct > summary { list-style: none; display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; height: 36px; padding: 0 10px 0 4px; border-radius: 18px; cursor: pointer; color: #1D1D1F; font: 500 14px/1 Inter, "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; transition: background .15s; }
+.k-acct > summary::-webkit-details-marker { display: none; }
+.k-acct > summary:hover, .k-acct[open] > summary { background: rgba(0,0,0,.05); }
+.k-acct-avatar { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: #0A84FF; color: #FFFFFF; font: 600 12px/1 Inter, "Inter Fallback", system-ui, sans-serif; }
+.k-acct-avatar img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.k-acct-badge { position: absolute; top: -5px; right: -7px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 9px; border: 2px solid #FFFFFF; background: #FF3B30; color: #FFFFFF; font: 700 10px/14px Inter, "Inter Fallback", system-ui, sans-serif; text-align: center; }
+.k-acct-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-acct-caret { flex: none; opacity: .6; }
+.k-acct-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 200px; box-sizing: border-box; padding: 6px; display: grid; background: #FFFFFF; color: #1D1D1F; border: 1px solid rgba(0,0,0,.08); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.14); font: 400 14px/20px Inter, "Inter Fallback", system-ui, sans-serif; }
+.k-acct-pop a, .k-acct-pop button { display: block; width: 100%; box-sizing: border-box; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.k-acct-pop a:hover, .k-acct-pop button:hover { background: rgba(0,0,0,.05); }
+.k-acct-pop hr { margin: 4px 6px; border: 0; border-top: 1px solid rgba(0,0,0,.08); }
+@media (max-width: 640px) { .k-acct-name { display: none; } .k-acct > summary { padding: 0 6px 0 4px; } }
+/* Dark mode: apply under the site's own dark-mode selector. */
+DARK .k-acct-login { border-color: rgba(255,255,255,.22); color: #F5F5F7; }
+DARK .k-acct-login:hover, DARK .k-acct > summary:hover, DARK .k-acct[open] > summary { background: rgba(255,255,255,.08); }
+DARK .k-acct > summary { color: #F5F5F7; }
+DARK .k-acct-badge { border-color: #1C1C1E; }
+DARK .k-acct-pop { background: #2C2C2E; color: #F5F5F7; border-color: rgba(255,255,255,.10); box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+DARK .k-acct-pop a:hover, DARK .k-acct-pop button:hover { background: rgba(255,255,255,.08); }
+DARK .k-acct-pop hr { border-top-color: rgba(255,255,255,.10); }
+```
+(If a site's header is dark in light mode, use the DARK values for the control there.)
+
+## Test cases (run on every site)
+
+1. Bar: 7 links in the order above, the current site marked; nothing else in the bar (no login).
+2. At 1440 and 1920 px: bar height 34, first link text x = 120 / 360, container 1264 wide, font Inter
+   13/500 — identical to the other sites (±1 px).
+3. At 360 px: bar stays one line and scrolls; the account control is visible in the header row.
+4. Signed out: "Logi sisse" pill at the far right of the header row; it returns to the current page.
+5. Signed in: avatar (+ badge if unread) + first name + caret; menu has the site items and "Logi välja" last.
+6. No site's own main menu ends with a duplicate "TV-kava" item.
+
+## Login (per site) — kuuluta.ee notes
+
+kuuluta.ee logs in via Firebase (project `tvstart-tvguide-auth-2026-04`, the same Google account =
+same Firebase UID on every site that uses it) + its own httpOnly session cookie:
+1. "Logi sisse" → `/sisene?next=<path>`; "Continue with Google" → `signInWithPopup` with in-memory
+   persistence → `getIdToken()` → `signOut()`. The Firebase SDK loads only on that click.
+2. `POST /api/auth/firebase {idToken}` (same-origin check, 30/h per IP) verifies the token (`jose`, RS256,
+   issuer `https://securetoken.google.com/<project>`, audience `<project>`), finds/links/creates the user
+   and sets the session cookie. Fallback: an e-mailed one-time link.
+3. Every domain must be in Firebase Console → Authentication → Settings → Authorized domains, or the
+   popup fails with `auth/unauthorized-domain`.
 
 | Symptom | Cause |
 |---|---|
@@ -64,17 +214,12 @@ Authorized domains**, or the popup fails with `auth/unauthorized-domain`.
 | `session/403` | The request came from another origin (proxy rewrote Host?) |
 | Same person, two accounts | The first login was by e-mail on a site that did not verify the address |
 
-## Test cases (run on every site)
+Later, true single sign-on needs a central login host (e.g. `konto.kava.ee`) issuing one-time codes
+back to each site.
 
-1. All 6 links are present, in order, and the current site is highlighted.
-2. At 360 px wide the strip stays one line and scrolls; the avatar stays visible.
-3. Log in → you return to the page you were on; the strip shows the avatar.
-4. Log out from the strip menu → back to logged out.
-5. `POST /api/auth/firebase` with a junk token → 401; with a foreign `Origin` → 403.
-6. Page load does not download the Firebase SDK (check the network tab).
+## Changelog
 
-## Later: true single sign-on
-
-Today you log in once **per domain** (one click, since Google remembers you). One login for all
-domains needs a central login host (e.g. `konto.kava.ee`) that issues a short one-time code back to
-each site. Decide before more sites adopt the bar.
+- v2 (2026-12-03): login moved out of the bar into each site's header (account control spec added);
+  Mängud added before Äpid; fixed geometry (1264/32 container, Inter 13/500); no duplicate TV-kava in
+  site menus.
+- v1: kuuluta.ee bar with sites + one login on the right.
