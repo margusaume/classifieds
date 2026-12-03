@@ -365,6 +365,7 @@ body.k-embed { background: transparent; min-height: 0; }
 .k-net-sites a:hover { background: rgba(255,255,255,.12); color: #FFFFFF; }
 .k-net-sites a[aria-current="page"] { color: #FFFFFF; font-weight: 600; }
 .k-net-sites a:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -2px; }
+/* temporary: network bar is in testing (2026-12-03) */ .k-net-test { flex: none; margin-left: 12px; padding: 1px 6px; border-radius: 4px; background: #FF9F0A; color: #1D1D1F; font: 700 11px/16px Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: .04em; }
 @media (max-width: 700px) {
   .k-net-wrap { padding: 0 16px; }
   .k-net-sites { padding-right: 20px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
