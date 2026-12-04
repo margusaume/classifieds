@@ -21,7 +21,10 @@ function leaves(c: Category, lang: Lang, prefix = ''): LeafOpt[] {
       id: c.id, label: prefix || pick(c.names, lang),
       fields: fieldsOf(c).map(f => ({
         key: f.key, type: f.type, unit: f.unit, label: pick(f.label, lang),
-        options: f.options?.map(o => ({ v: o.v, label: pick(o, lang) })),
+        options: f.options?.map(o => ({ v: o.v, label: pick(o, lang), for: o.for })),
+        optionsBy: f.optionsBy, showIf: f.showIf, private: f.private,
+        required: f.required, min: f.min, max: f.max, step: f.step,
+        hint: f.hint ? pick(f.hint, lang) : undefined, section: f.section ? pick(f.section, lang) : undefined,
       })),
     }]
   }
@@ -42,7 +45,8 @@ export default async function PostPage({ searchParams }: { searchParams: Promise
     const [row] = await q<{
       id: string; category_id: number; title: string; description: string; price_cents: number | null; price_type: string
       condition: string | null; city: string | null; attrs: Record<string, string | number>; photos: { id: string; url: string }[]
-    }>(`select l.id::text, l.category_id, l.title, l.description, l.price_cents, l.price_type, l.condition, l.city, l.attrs,
+    }>(`select l.id::text, l.category_id, l.title, l.description, l.price_cents, l.price_type, l.condition, l.city,
+               l.attrs || l.private_attrs as attrs,
                coalesce((select json_agg(json_build_object('id', p.upload_id, 'url', p.url) order by p.sort)
                            from listing_photos p where p.listing_id = l.id and p.upload_id is not null), '[]') photos
           from listings l where l.id = $1 and l.user_id = $2 and l.status <> 'removed'`, [editId, user.id])

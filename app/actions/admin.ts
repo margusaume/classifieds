@@ -3,7 +3,9 @@ import { timingSafeEqual } from 'node:crypto'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { q } from '@/lib/db'
-import { getUser } from '@/lib/auth'
+import { getUser, origin } from '@/lib/auth'
+import { after } from 'next/server'
+import { notifySavedSearches } from '@/lib/alerts'
 import { logAction, requireAdmin } from '@/lib/admin'
 
 const ID = /^\d{1,18}$/
@@ -31,8 +33,15 @@ export async function approveListing(fd: FormData) {
   const a = await requireAdmin()
   const id = String(fd.get('id') ?? '')
   if (!ID.test(id)) return
-  await q(`update listings set status = case when status = 'held' then 'active' else status end,
-                  moderation_note = null, moderated_at = now() where id = $1`, [id])
+  const [prev] = await q<{ was: string }>(
+    `with p as (select status from listings where id = $1)
+     update listings set status = case when status = 'held' then 'active' else status end,
+                  moderation_note = null, moderated_at = now() where id = $1 returning (select status from p) as was`, [id])
+  // A held listing goes live only now: saved-search alerts fire at this point, not when it was posted.
+  if (prev?.was === 'held') {
+    const base = await origin()
+    after(() => notifySavedSearches(id, base).catch(e => console.error('alerts', (e as Error).message)))
+  }
   await q(`update reports set handled_at = now(), handled_by = $2, resolution = 'approved' where listing_id = $1 and handled_at is null`, [id, a.id])
   await logAction(a.id, 'approve', 'listing', id, note(fd))
   done()

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { BadgeCheck, LogOut, MessageCircle, Plus, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, Bell, LogOut, MessageCircle, Plus, ShieldCheck } from 'lucide-react'
 import { getContext } from '@/lib/site'
 import { phoneLabels, t, type Key } from '@/lib/i18n'
 import { isAuthDemo, requireUser } from '@/lib/auth'
@@ -46,6 +46,7 @@ export default async function AccountPage() {
           <MessageCircle size={20} aria-hidden /><span>{t(lang, 'messages')}</span>
           {unread > 0 && <span className="k-count">{unread}</span>}
         </Link>
+        <Link href="/minu/otsingud" className="k-panel k-quick-item"><Bell size={20} aria-hidden /><span>{t(lang, 'saved_searches')}</span></Link>
         {user.is_admin && (
           <Link href="/adm1n" className="k-panel k-quick-item"><ShieldCheck size={20} aria-hidden /><span>Admin</span></Link>
         )}

@@ -1,10 +1,15 @@
 'use server'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
+import { notifySavedSearches } from '@/lib/alerts'
 import { revalidatePath } from 'next/cache'
 import { pool, q } from '@/lib/db'
 import { getContext } from '@/lib/site'
-import { t } from '@/lib/i18n'
-import { getUser } from '@/lib/auth'
+import { pick, t } from '@/lib/i18n'
+import { findPlace } from '@/lib/places'
+import { fieldApplies, imeiOk } from '@/lib/fields'
+import { CONDITION_FROM } from '@/lib/condition'
+import { getUser, origin } from '@/lib/auth'
 import { allow } from '@/lib/rate'
 import { fieldsOf, getCategories } from '@/lib/categories'
 import { listingUrl } from '@/lib/listings'
@@ -53,16 +58,34 @@ export async function saveListing(_prev: PostState, fd: FormData): Promise<PostS
   if (Number.isNaN(price) || (priceType === 'fixed' && price == null)) return { error: t(lang, 'err_price') }
 
   const condRaw = String(fd.get('condition') ?? '')
-  const condition = (CONDITIONS as readonly string[]).includes(condRaw) ? condRaw : null
-  const city = String(fd.get('city') ?? '').trim().replace(/\s+/g, ' ').slice(0, 60) || null
+  let condition = (CONDITIONS as readonly string[]).includes(condRaw) ? condRaw : null
+  const typedCity = String(fd.get('city') ?? '').trim().replace(/\s+/g, ' ').slice(0, 60)
+  const city = findPlace(typedCity)?.name ?? (typedCity || null) // "tartu" → "Tartu", so the distance filter finds it
 
   const attrs: Record<string, string | number> = {}
-  for (const f of fieldsOf(category)) {
-    const v = String(fd.get(`attr_${f.key}`) ?? '').trim()
-    if (!v) continue
-    if (f.type === 'select') { if (f.options?.some(o => o.v === v)) attrs[f.key] = v }
-    else if (f.type === 'number') { const n = Number(v.replace(/\s/g, '').replace(',', '.')); if (Number.isFinite(n) && n >= 0 && n < 1e9) attrs[f.key] = n }
-    else attrs[f.key] = v.slice(0, 100)
+  const privateAttrs: Record<string, string> = {}
+  const fields = fieldsOf(category)
+  const submitted = Object.fromEntries(fields.map(f => [f.key, String(fd.get(`attr_${f.key}`) ?? '').trim()]))
+  for (const f of fields) {
+    if (!fieldApplies(f, submitted)) continue // e.g. tyre fields on a rim listing without tyres
+    const v = submitted[f.key]
+    const label = pick(f.label, lang)
+    if (!v) { if (f.required) return { error: t(lang, 'err_required').replace('{f}', label) }; continue }
+    if (f.private) {
+      if (f.check === 'imei' && !imeiOk(v.replace(/\s/g, ''))) return { error: t(lang, 'err_imei') }
+      privateAttrs[f.key] = v.replace(/\s/g, '').slice(0, 100)
+      continue
+    }
+    if (f.type === 'select') {
+      const o = f.options?.find(o => o.v === v)
+      if (o && (!f.optionsBy || !o.for || o.for === submitted[f.optionsBy])) attrs[f.key] = v
+      else return { error: t(lang, 'err_range').replace('{f}', label) }
+    } else if (f.type === 'number') {
+      const n = Number(v.replace(/\s/g, '').replace(',', '.'))
+      const ok = Number.isFinite(n) && n >= (f.min ?? 0) && n <= (f.max ?? 1e9)
+      if (!ok) return { error: t(lang, 'err_range').replace('{f}', label) }
+      attrs[f.key] = n
+    } else attrs[f.key] = v.slice(0, 100)
   }
 
   const photoIds = [...new Set(String(fd.get('photos') ?? '').split(',').filter(id => UUID.test(id)))].slice(0, MAX_PHOTOS)
@@ -72,6 +95,16 @@ export async function saveListing(_prev: PostState, fd: FormData): Promise<PostS
   const photos = photoIds.filter(id => owned.has(id))
 
   if (!editId && !(await allow(`post:${user.id}`, 20, 86400))) return { error: t(lang, 'err_rate') }
+
+  // The category's own condition field (tyres/rims, phones) sets the general one.
+  for (const [k, map] of Object.entries(CONDITION_FROM)) if (typeof attrs[k] === 'string' && map[attrs[k] as string]) condition = map[attrs[k] as string]
+
+  // The same phone listed twice (by anyone) is a red flag: refuse a second live listing with that IMEI.
+  if (privateAttrs.imei) {
+    const [dup] = await q(`select 1 from listings where private_attrs->>'imei' = $1 and status in ('active', 'held')
+                             and expires_at > now() and id::text <> $2`, [privateAttrs.imei, editId || '0'])
+    if (dup) return { error: t(lang, 'err_imei_dup') }
+  }
 
   // Automatic checks: a hit sends the listing to the moderation queue instead of publishing it.
   const reasons = await checkListing({ userId: user.id, listingId: editId || undefined, title, description, photoIds: photos })
@@ -87,18 +120,18 @@ export async function saveListing(_prev: PostState, fd: FormData): Promise<PostS
         `update listings set category_id = $3, title = $4, description = $5, price_cents = $6, price_type = $7,
                 condition = $8, city = $9, attrs = $10, updated_at = now(),
                 status = case when $11::text is not null then 'held' else status end,
-                moderation_note = coalesce($11, moderation_note)
+                moderation_note = coalesce($11, moderation_note), private_attrs = $12
           where id = $1 and user_id = $2 and status not in ('removed', 'blocked')`,
-        [editId, user.id, category.id, title, description, price, priceType, condition, city, attrs, hold])
+        [editId, user.id, category.id, title, description, price, priceType, condition, city, attrs, hold, privateAttrs])
       if (!r.rowCount) { await client.query('rollback'); return { error: t(lang, 'err_generic') } }
       await client.query('delete from listing_photos where listing_id = $1', [editId])
     } else {
       const r = await client.query<{ id: string }>(
         `insert into listings (user_id, site_id, category_id, title, description, price_cents, price_type,
-                               condition, country, city, attrs, status, moderation_note)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id::text`,
+                               condition, country, city, attrs, status, moderation_note, private_attrs)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning id::text`,
         [user.id, site.id, category.id, title, description, price, priceType, condition, site.country, city, attrs,
-         hold ? 'held' : 'active', hold])
+         hold ? 'held' : 'active', hold, privateAttrs])
       id = r.rows[0].id
     }
     for (const [i, pid] of photos.entries()) {
@@ -115,6 +148,11 @@ export async function saveListing(_prev: PostState, fd: FormData): Promise<PostS
     client.release()
   }
   revalidatePath('/', 'layout')
+  // A new live listing: tell matching saved searches, after the response (the seller isn't kept waiting).
+  if (!editId && !hold) {
+    const base = await origin()
+    after(() => notifySavedSearches(id, base).catch(e => console.error('alerts', (e as Error).message)))
+  }
   redirect(listingUrl({ id, title, category_path: category.path }))
 }
 

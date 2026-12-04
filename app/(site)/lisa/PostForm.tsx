@@ -1,9 +1,14 @@
 'use client'
-import { startTransition, useActionState, useRef, useState } from 'react'
+import { Fragment, startTransition, useActionState, useRef, useState } from 'react'
 import { ImagePlus, Loader2, Star, X } from 'lucide-react'
 import { saveListing, type PostState } from '@/app/actions/listings'
+import { CONDITION_FROM } from '@/lib/condition'
 
-export type FieldOpt = { key: string; type: 'select' | 'number' | 'text'; unit?: string; label: string; options?: { v: string; label: string }[] }
+export type FieldOpt = {
+  key: string; type: 'select' | 'number' | 'text'; unit?: string; label: string; options?: { v: string; label: string; for?: string }[]
+  required?: boolean; min?: number; max?: number; step?: number; hint?: string; section?: string
+  optionsBy?: string; showIf?: { key: string; in: string[] }; private?: boolean
+}
 export type LeafOpt = { id: number; label: string; fields: FieldOpt[] }
 export type TopOpt = { id: number; label: string; leaves: LeafOpt[] }
 export type Initial = {
@@ -25,6 +30,10 @@ export function PostForm({ tops, initial, sellerName, cities, maxPhotos, l }: {
   const [catId, setCatId] = useState<number | undefined>(initial.category_id ?? (top?.leaves.length === 1 ? top.leaves[0].id : undefined))
   const leaf = top?.leaves.find(x => x.id === catId)
   const [priceType, setPriceType] = useState(initial.price_type ?? 'fixed')
+  // Field values that other fields depend on (showIf, optionsBy): kept in state so the form reacts.
+  const [vals, setVals] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(initial.attrs ?? {}).map(([k, v]) => [k, String(v)])))
+  const watch = (k: string, v: string) => setVals(s => (s[k] === v ? s : { ...s, [k]: v }))
   const [photos, setPhotos] = useState(initial.photos ?? [])
   const [uploading, setUploading] = useState(0)
   const [uploadError, setUploadError] = useState(false)
@@ -128,33 +137,42 @@ export function PostForm({ tops, initial, sellerName, cities, maxPhotos, l }: {
         </label>
         {leaf && leaf.fields.length > 0 && (
           <div className="k-row2">
-            {leaf.fields.map(f => (
-              <label key={f.key} className="k-field">
-                <span>{f.label}{f.unit ? ` (${f.unit})` : ''}</span>
-                {f.type === 'select' ? (
-                  <select className="k-select" name={`attr_${f.key}`} defaultValue={String(initial.attrs?.[f.key] ?? '')}>
-                    <option value="">—</option>
-                    {f.options?.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}
-                  </select>
-                ) : (
-                  <input className="k-input" name={`attr_${f.key}`} inputMode={f.type === 'number' ? 'decimal' : undefined}
-                    defaultValue={initial.attrs?.[f.key] != null ? String(initial.attrs[f.key]) : ''} />
-                )}
-              </label>
+            {leaf.fields.filter(f => !f.showIf || f.showIf.in.includes(vals[f.showIf.key] ?? '')).map(f => (
+              <Fragment key={f.key}>
+                {f.section && <h3 className="k-form-section">{f.section}</h3>}
+                <label className="k-field">
+                  <span>{f.label}{f.unit ? ` (${f.unit})` : ''}{f.required ? ' *' : ''}{f.private ? ` 🔒` : ''}</span>
+                  {f.type === 'select' ? (
+                    <select className="k-select" name={`attr_${f.key}`} required={f.required}
+                      value={vals[f.key] ?? ''} onChange={e => watch(f.key, e.target.value)}>
+                      <option value="">—</option>
+                      {f.options?.filter(o => !f.optionsBy || !o.for || o.for === vals[f.optionsBy]).map(o => <option key={o.v} value={o.v}>{o.label}</option>)}
+                    </select>
+                  ) : (
+                    <input className="k-input" name={`attr_${f.key}`} required={f.required} maxLength={100}
+                      inputMode={f.type === 'number' ? 'decimal' : undefined}
+                      pattern={f.type === 'number' ? '[0-9]+([.,][0-9]+)?' : undefined}
+                      defaultValue={initial.attrs?.[f.key] != null ? String(initial.attrs[f.key]).replace('.', ',') : ''} />
+                  )}
+                  {f.hint && <small className="k-muted">{f.hint}</small>}
+                </label>
+              </Fragment>
             ))}
           </div>
         )}
         <div className="k-row2">
-          <label className="k-field">
-            <span>{l.condition}</span>
-            <select className="k-select" name="condition" defaultValue={initial.condition ?? ''}>
-              <option value="">—</option>
-              <option value="new">{l.cond_new}</option>
-              <option value="like_new">{l.cond_like_new}</option>
-              <option value="used">{l.cond_used}</option>
-              <option value="for_parts">{l.cond_for_parts}</option>
-            </select>
-          </label>
+          {!leaf?.fields.some(f => f.key in CONDITION_FROM) && (
+            <label className="k-field">
+              <span>{l.condition}</span>
+              <select className="k-select" name="condition" defaultValue={initial.condition ?? ''}>
+                <option value="">—</option>
+                <option value="new">{l.cond_new}</option>
+                <option value="like_new">{l.cond_like_new}</option>
+                <option value="used">{l.cond_used}</option>
+                <option value="for_parts">{l.cond_for_parts}</option>
+              </select>
+            </label>
+          )}
           <label className="k-field">
             <span>{l.city}</span>
             <input className="k-input" name="city" list="k-cities" maxLength={60} defaultValue={initial.city} autoComplete="address-level2" />

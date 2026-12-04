@@ -96,6 +96,15 @@ authorized domains. An SMS provider (e.g. Messente) is optional: phone check is 
 6. **Add-on mode A + widget B** on one host site (pick one: forum or tvguide).
 7. **kuuluta.ee launch**, then LV/LT.
 
+## Focus categories (owner, 2026-12-04)
+
+The owner runs two big Estonian Facebook groups (iPhones 36.6K, car tyres 59.8K), so tyres, rims
+and phones come first. Built: structured fields + filters (tyres, rims / wheel sets, phones; spec in
+docs/research/tyres-rims-phones.md), card summaries, distance search ("within N km" from a town
+list, lib/places.ts), saved searches with e-mail alerts (/minu/otsingud), IMEI checks (private, Luhn,
+no duplicates), buyer checklist on phone listings. Next: escrow (docs/research/escrow.md:
+Trustap recommended; needs the owner's sign-up), mobilo accessories on phone listings.
+
 ## Open questions for the owner
 
 1. Brand: kuuluta.ee for EE. LV/LT names: baltinfo.* or something new?

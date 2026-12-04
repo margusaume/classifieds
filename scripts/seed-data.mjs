@@ -1,4 +1,5 @@
 // Seed data: sites, the EE category tree and DEMO listings (clearly marked as test data on the site).
+import { phoneCategory, rimCategory, tyreCategory } from './seed-fields.mjs'
 
 export const sites = [
   { id: 'kuuluta-ee', name: 'kuuluta', domains: ['kuuluta.ee', 'www.kuuluta.ee'], country: 'EE', default_lang: 'et', category_paths: [], skin: 'default' },
@@ -27,7 +28,8 @@ export const categories = [
   ['soidukid', L('Sõidukid', 'Транспорт', 'Vehicles'), 'car', 'vehicles', [], [
     ['autod', L('Sõiduautod', 'Легковые авто', 'Cars'), carFields],
     ['mootorrattad', L('Mootorrattad', 'Мотоциклы', 'Motorcycles')],
-    ['rehvid-veljed', L('Rehvid ja veljed', 'Шины и диски', 'Tyres & wheels')],
+    ['rehvid', L('Rehvid', 'Шины', 'Tyres'), tyreCategory.fields, tyreCategory.card],
+    ['veljed', L('Veljed ja komplektid', 'Диски и комплекты', 'Rims & wheel sets'), rimCategory.fields, rimCategory.card],
     ['varuosad', L('Varuosad', 'Запчасти', 'Spare parts')],
   ]],
   ['kinnisvara', L('Kinnisvara', 'Недвижимость', 'Real estate'), 'home', 'property', [], [
@@ -37,7 +39,7 @@ export const categories = [
     ['maa', L('Maatükid', 'Земля', 'Land')],
   ]],
   ['elektroonika', L('Elektroonika', 'Электроника', 'Electronics'), 'smartphone', 'electronics', [], [
-    ['telefonid', L('Telefonid', 'Телефоны', 'Phones')],
+    ['telefonid', L('Telefonid', 'Телефоны', 'Phones'), phoneCategory.fields, phoneCategory.card],
     ['arvutid', L('Arvutid', 'Компьютеры', 'Computers')],
     ['telerid', L('Telerid', 'Телевизоры', 'TVs')],
     ['audio', L('Audio', 'Аудио', 'Audio')],
@@ -90,6 +92,15 @@ export const users = [
   ['Peeter S.', '+372 5000 0107'], ['Jaanus R.', '+372 5000 0108'],
 ]
 
+/** Field values for the demo listings in the focus categories (also back-filled into an existing DB). */
+export const DEMO_ATTRS = {
+  'Nokian Hakkapeliitta 10 205/55 R16, 4 tk': { condition_tr: 'used', quantity: '4', season: 'winter_studded', width_mm: '205', profile: '55', rim_in: '16', tread_mm: 9, dot_year: '2023', brand: 'Nokian', tyre_model: 'Hakkapeliitta 10', studs: 'all', vehicle: 'car' },
+  'Valuveljed 5x112 R17 VW/Audi/Skoda': { condition_tr: 'used', quantity: '4', with_tyres: 'no', diameter_in: '17', pcd: '5x112', width_j: '7', offset_et: 49, center_bore: 57.1, material: 'alloy', origin: 'oem', fits_make: 'Volkswagen', colour: 'silver', curb_rash: 'light', bent: 'no', cracked: 'no' },
+  'iPhone 14 128GB, must, aku 89%': { phone_brand: 'apple', phone_model: 'iPhone 14', storage_gb: '128', phone_condition: 'good', battery: 89, colour: 'Must', screen: 'none', back: 'none', repaired: 'no', face_id: 'yes', find_my_off: 'yes', box: 'yes' },
+  'Samsung Galaxy S23 256GB': { phone_brand: 'samsung', phone_model: 'Galaxy S23', storage_gb: '256', phone_condition: 'like_new', screen: 'none', repaired: 'no', find_my_off: 'yes', receipt: 'yes' },
+  'Google Pixel 8 Pro': { phone_brand: 'google', phone_model: 'Pixel 8 Pro', storage_gb: '128', phone_condition: 'good', screen: 'scratches', repaired: 'no', find_my_off: 'yes' },
+}
+
 // [category path, title, price € (null = no price), price_type, city, condition, attrs, description]
 export const listings = [
   ['soidukid/autod', 'Toyota Corolla 1.8 Hybrid 2019, hooldusraamat', 15900, 'negotiable', 'Tallinn', 'used', { make: 'Toyota', year: 2019, mileage_km: 98000, fuel: 'hybrid', gearbox: 'auto' }, 'Esimesest omanikust, kogu hooldusajalugu esinduses. Talverehvid veljedel kaasa. Ülevaatus kehtib 2027 aprillini.'],
@@ -98,8 +109,8 @@ export const listings = [
   ['soidukid/autod', 'Tesla Model 3 Long Range 2021', 27900, 'fixed', 'Tallinn', 'used', { make: 'Tesla', year: 2021, mileage_km: 72000, fuel: 'electric', gearbox: 'auto' }, 'Autopilot, valge sisu, talve- ja suverehvid. Aku tervis 93 %.'],
   ['soidukid/autod', 'Volvo V60 D4 Summum', 13400, 'negotiable', 'Viljandi', 'used', { make: 'Volvo', year: 2016, mileage_km: 210000, fuel: 'diesel', gearbox: 'auto' }, 'Nahksisu, istmesoojendused, haakekonks. Rooste puudub.'],
   ['soidukid/mootorrattad', 'Honda CB500F 2020, A2 kategooria', 5200, 'fixed', 'Tartu', 'like_new', {}, 'Ainult 8000 km, garaažis hoitud. Kaasa kiiver ja paagikott.'],
-  ['soidukid/rehvid-veljed', 'Nokian Hakkapeliitta 10 205/55 R16, 4 tk', 260, 'fixed', 'Tallinn', 'used', {}, 'Naastrehvid ühe hooaja vanused, mustrisügavus 9 mm.'],
-  ['soidukid/rehvid-veljed', 'Valuveljed 5x112 R17 VW/Audi/Skoda', 320, 'negotiable', 'Rakvere', 'used', {}, 'Originaalveljed, ilma kriimudeta. Sobivad Golf, Octavia, A3.'],
+  ['soidukid/rehvid', 'Nokian Hakkapeliitta 10 205/55 R16, 4 tk', 260, 'fixed', 'Tallinn', 'used', DEMO_ATTRS['Nokian Hakkapeliitta 10 205/55 R16, 4 tk'], 'Naastrehvid ühe hooaja vanused, mustrisügavus 9 mm.'],
+  ['soidukid/veljed', 'Valuveljed 5x112 R17 VW/Audi/Skoda', 320, 'negotiable', 'Rakvere', 'used', DEMO_ATTRS['Valuveljed 5x112 R17 VW/Audi/Skoda'], 'Originaalveljed, ilma kriimudeta. Sobivad Golf, Octavia, A3.'],
   ['soidukid/varuosad', 'BMW E90 esituled, komplekt', 140, 'fixed', 'Narva', 'used', {}, 'Xenon esituled, töökorras. Saadan pakiautomaati.'],
 
   ['kinnisvara/korterid-myyk', '2-toaline korter Kalamajas, rõduga', 189000, 'fixed', 'Tallinn', null, { rooms: 2, area_m2: 48, floor: '3/4' }, 'Renoveeritud puitmaja, kõrged laed, puupõrandad. Vaikne sisehoov, parkimine hoovis.'],
@@ -110,9 +121,9 @@ export const listings = [
   ['kinnisvara/majad', 'Eramu Viimsis, 5 tuba, saun', 465000, 'negotiable', 'Viimsi', null, {}, '2012. aasta maja, maasoojuspump, krunt 1200 m². Aed ja terrass.'],
   ['kinnisvara/maa', 'Elamumaa krunt Saue vallas, 2500 m²', 59000, 'fixed', 'Saue', null, {}, 'Detailplaneering olemas, elekter krundi piiril. Rahulik koht metsa ääres.'],
 
-  ['elektroonika/telefonid', 'iPhone 14 128GB, must, aku 89%', 470, 'fixed', 'Tallinn', 'used', {}, 'Ekraanikaitse peal algusest, ümbris kaasas. Karp ja laadija juhe olemas.'],
-  ['elektroonika/telefonid', 'Samsung Galaxy S23 256GB', 520, 'negotiable', 'Tartu', 'like_new', {}, 'Ostetud 2024, garantii kehtib. Vahetus iPhone vastu võimalik.'],
-  ['elektroonika/telefonid', 'Google Pixel 8 Pro', 560, 'fixed', 'Narva', 'used', {}, 'Väga hea seisukord, väike kriim tagaküljel.'],
+  ['elektroonika/telefonid', 'iPhone 14 128GB, must, aku 89%', 470, 'fixed', 'Tallinn', 'used', DEMO_ATTRS['iPhone 14 128GB, must, aku 89%'], 'Ekraanikaitse peal algusest, ümbris kaasas. Karp ja laadija juhe olemas.'],
+  ['elektroonika/telefonid', 'Samsung Galaxy S23 256GB', 520, 'negotiable', 'Tartu', 'like_new', DEMO_ATTRS['Samsung Galaxy S23 256GB'], 'Ostetud 2024, garantii kehtib. Vahetus iPhone vastu võimalik.'],
+  ['elektroonika/telefonid', 'Google Pixel 8 Pro', 560, 'fixed', 'Narva', 'used', DEMO_ATTRS['Google Pixel 8 Pro'], 'Väga hea seisukord, väike kriim tagaküljel.'],
   ['elektroonika/arvutid', 'MacBook Air M2 13" 16GB/512GB', 990, 'fixed', 'Tallinn', 'like_new', {}, 'Ostetud 2024, akutsükleid 74. Originaalkarp ja laadija.'],
   ['elektroonika/arvutid', 'Lenovo ThinkPad T14 Gen 2, i5, 16GB', 430, 'negotiable', 'Tartu', 'used', {}, 'Kontoriarvuti, eesti klaviatuur, Windows 11 Pro litsents.'],
   ['elektroonika/arvutid', 'Mänguriarvuti RTX 3070, Ryzen 7 5800X', 890, 'negotiable', 'Pärnu', 'used', {}, '32 GB RAM, 1 TB NVMe. Kõik osad töökorras, vaikne korpus.'],

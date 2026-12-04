@@ -2,7 +2,8 @@ import { CategoryIcon } from './CategoryIcon'
 import { formatPrice, timeAgo } from '@/lib/format'
 import { t, type Lang } from '@/lib/i18n'
 import { listingUrl, type ListingRow } from '@/lib/listings'
-import { topOf, type Category } from '@/lib/categories'
+import { cardOf, fieldsOf, topOf, type Category } from '@/lib/categories'
+import { cardSummary } from '@/lib/fields'
 import { thumbUrl } from '@/lib/photos'
 
 export function ListingCard({ l, lang, byId, target }: {
@@ -10,6 +11,7 @@ export function ListingCard({ l, lang, byId, target }: {
 }) {
   const cat = byId.get(l.category_id)
   const top = cat ? topOf(cat) : undefined
+  const summary = cat ? cardSummary(cardOf(cat), fieldsOf(cat), l.attrs, lang) : ''
   return (
     <a className="k-card" href={listingUrl(l)} target={target}>
       <div className={`k-ph t-${top?.tint ?? 'none'}`}>
@@ -24,6 +26,7 @@ export function ListingCard({ l, lang, byId, target }: {
           {l.price_type === 'negotiable' && l.price_cents != null && <small>{t(lang, 'negotiable')}</small>}
         </div>
         <h3 className="k-card-title">{l.title}</h3>
+        {summary && <p className="k-card-specs">{summary}</p>}
         <div className="k-meta">
           {l.city && <span>{l.city}</span>}
           <span>{timeAgo(lang, l.created_at)}</span>

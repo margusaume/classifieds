@@ -1,9 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { ChevronDown, Eye, MapPin, MessageCircle, Clock, Pencil } from 'lucide-react'
+import { Bell, BellRing, ChevronDown, Eye, MapPin, MessageCircle, Clock, Pencil } from 'lucide-react'
+import { saveSearch } from '@/app/actions/searches'
+import { categorySearch } from '@/lib/search'
 import { getContext } from '@/lib/site'
 import { fieldsOf, getCategories, subtreeIds, topOf, trail, type Category } from '@/lib/categories'
+import { filterKind, showValue } from '@/lib/fields'
+import { RADII } from '@/lib/places'
 import { cities, findListings, getListing, listingUrl, type ListingFull } from '@/lib/listings'
 import { formatDate, formatNumber, formatPrice, timeAgo } from '@/lib/format'
 import { pick, t, type Key, type Lang } from '@/lib/i18n'
@@ -83,18 +87,23 @@ async function CategoryView({ site, lang, cats, category, sp }: {
   cats: Awaited<ReturnType<typeof getCategories>>; category: Category; sp: Record<string, string | string[] | undefined>
 }) {
   const top = topOf(category)
-  const min = num(str(sp.min)), max = num(str(sp.max))
-  const city = str(sp.linn) || undefined
+  const search = categorySearch(category, sp)
+  const { min, max, city, radius, fields, attrs } = search
   const sort = (['new', 'cheap', 'dear'] as const).find(s => s === str(sp.sort)) ?? 'new'
   const page = Math.max(1, Math.floor(num(str(sp.lk)) ?? 1))
   const [{ rows, total }, cityList] = await Promise.all([
-    findListings(site, cats.visibleIds, { categoryIds: subtreeIds(category), priceMin: min, priceMax: max, city, sort, limit: PAGE, offset: (page - 1) * PAGE }),
+    findListings(site, cats.visibleIds, { ...search.filter, categoryIds: subtreeIds(category), sort, limit: PAGE, offset: (page - 1) * PAGE }),
     cities(site),
   ])
+  const user = await getUser()
+  const [saved] = user && search.active
+    ? await q<{ id: string }>('select id::text from saved_searches where user_id = $1 and category_id = $2 and params = $3::jsonb',
+        [user.id, category.id, JSON.stringify(search.params)])
+    : []
   const siblings = category.children.length ? category.children : (category.parent && cats.byPath.has(category.parent.path) ? category.parent.children : [])
   const qs = (over: Record<string, string | number | undefined>) => {
     const p = new URLSearchParams()
-    const base: Record<string, string | number | undefined> = { min: str(sp.min), max: str(sp.max), linn: city, sort: sort === 'new' ? undefined : sort, ...over }
+    const base: Record<string, string | number | undefined> = { ...search.params, sort: sort === 'new' ? undefined : sort, ...over }
     for (const [k, v] of Object.entries(base)) if (v !== undefined && v !== '') p.set(k, String(v))
     const s = p.toString()
     return s ? `?${s}` : ''
@@ -133,6 +142,23 @@ async function CategoryView({ site, lang, cats, category, sp }: {
                     <input className="k-input" name="max" inputMode="decimal" placeholder={t(lang, 'price_to')} defaultValue={str(sp.max)} aria-label={t(lang, 'price_to')} />
                   </div>
                 </div>
+                {fields.map(f => filterKind(f) === 'eq' ? (
+                  <label className="k-field" key={f.key}>
+                    <span>{pick(f.label, lang)}</span>
+                    <select className="k-select" name={`a_${f.key}`} defaultValue={str(sp[`a_${f.key}`])}>
+                      <option value="">{t(lang, 'any')}</option>
+                      {f.options?.map(o => <option key={o.v} value={o.v}>{pick(o, lang)}</option>)}
+                    </select>
+                  </label>
+                ) : (
+                  <div className="k-field" key={f.key}>
+                    <span>{pick(f.label, lang)}{f.unit ? ` (${f.unit})` : ''}</span>
+                    <div className="k-row">
+                      <input className="k-input" name={`a_${f.key}_min`} inputMode="decimal" placeholder={t(lang, 'from')} defaultValue={str(sp[`a_${f.key}_min`])} aria-label={`${pick(f.label, lang)} ${t(lang, 'from')}`} />
+                      <input className="k-input" name={`a_${f.key}_max`} inputMode="decimal" placeholder={t(lang, 'to')} defaultValue={str(sp[`a_${f.key}_max`])} aria-label={`${pick(f.label, lang)} ${t(lang, 'to')}`} />
+                    </div>
+                  </div>
+                ))}
                 <label className="k-field">
                   <span>{t(lang, 'city')}</span>
                   <select className="k-select" name="linn" defaultValue={city ?? ''}>
@@ -140,9 +166,16 @@ async function CategoryView({ site, lang, cats, category, sp }: {
                     {cityList.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </label>
+                <label className="k-field">
+                  <span>{t(lang, 'radius')}</span>
+                  <select className="k-select" name="r" defaultValue={radius ? String(radius) : ''}>
+                    <option value="">{t(lang, 'radius_town')}</option>
+                    {RADII.map(r => <option key={r} value={r}>{t(lang, 'radius_km', { n: r })}</option>)}
+                  </select>
+                </label>
                 {sort !== 'new' && <input type="hidden" name="sort" value={sort} />}
                 <button className="k-btn k-btn--accent k-btn--block" type="submit">{t(lang, 'filter')}</button>
-                {(min != null || max != null || city) && <Link href={`/${category.path}`} className="k-link" style={{ textAlign: 'center' }}>{t(lang, 'clear')}</Link>}
+                {(min != null || max != null || city || attrs.length > 0) && <Link href={`/${category.path}`} className="k-link" style={{ textAlign: 'center' }}>{t(lang, 'clear')}</Link>}
               </div>
             </details>
           </form>
@@ -150,6 +183,17 @@ async function CategoryView({ site, lang, cats, category, sp }: {
         <section>
           <div className="k-results-head">
             <p>{t(lang, 'found_n', { n: formatNumber(lang, total) })}</p>
+            {search.active && (saved ? (
+              <Link className="k-btn k-btn--sm" href="/minu/otsingud"><BellRing size={16} aria-hidden />{t(lang, 'alert_on')}</Link>
+            ) : user ? (
+              <form action={saveSearch}>
+                <input type="hidden" name="category_id" value={category.id} />
+                <input type="hidden" name="params" value={JSON.stringify(search.params)} />
+                <button className="k-btn k-btn--sm"><Bell size={16} aria-hidden />{t(lang, 'alert_save')}</button>
+              </form>
+            ) : (
+              <Link className="k-btn k-btn--sm" href={`/sisene?next=${encodeURIComponent(`/${category.path}${qs({})}`)}`}><Bell size={16} aria-hidden />{t(lang, 'alert_save')}</Link>
+            ))}
             <nav className="k-sort" aria-label={t(lang, 'sort')}>
               {sortKeys.map(([k, label]) => (
                 <Link key={k} href={qs({ sort: k === 'new' ? undefined : k, lk: undefined })} aria-current={sort === k ? 'true' : undefined}>{t(lang, label)}</Link>
@@ -182,11 +226,8 @@ async function ListingView({ site, lang, cats, listing, category, isOwner, userI
   const top = topOf(category)
   const fields = fieldsOf(category)
   const specs = fields.flatMap(f => {
-    const v = listing.attrs?.[f.key]
-    if (v == null || v === '') return []
-    const shown = f.type === 'select' ? pick(f.options?.find(o => o.v === v) ?? { et: String(v) }, lang)
-      : f.type === 'number' ? `${formatNumber(lang, Number(v))}${f.unit ? ' ' + f.unit : ''}` : String(v)
-    return [[pick(f.label, lang), shown] as const]
+    const shown = showValue(f, listing.attrs?.[f.key], lang)
+    return shown ? [[pick(f.label, lang), shown] as const] : []
   })
   const [{ rows: similar }] = await Promise.all([
     findListings(site, cats.visibleIds, { categoryIds: [listing.category_id], limit: 5 }),
@@ -196,6 +237,12 @@ async function ListingView({ site, lang, cats, listing, category, isOwner, userI
     ? await q<{ id: string }>('select id::text from conversations where listing_id = $1 and buyer_id = $2', [listing.id, userId])
     : []
   const more = similar.filter(s => s.id !== listing.id).slice(0, 4)
+  // Tyres (or a wheel set with tyres): warn when the tread is under the Estonian minimum for its season.
+  const a = listing.attrs ?? {}
+  const tread = typeof a.tread_mm === 'number' ? a.tread_mm : null
+  const winter = String(a.season ?? '').startsWith('winter')
+  const treadLow = tread != null && a.season && (winter ? tread < 3 : tread < 1.6)
+  const isPhone = 'phone_brand' in a
   const initials = listing.seller_name.split(/\s+/).map(w => w[0]).join('').slice(0, 2)
   return (
     <>
@@ -242,9 +289,18 @@ async function ListingView({ site, lang, cats, listing, category, isOwner, userI
             </div>
           </div>
           {specs.length > 0 && (
-            <section className="k-panel">
-              <h2 style={{ font: 'var(--k-tile-title)', margin: '0 0 16px' }}>{t(lang, 'details')}</h2>
+            <section className="k-panel k-stack">
+              <h2 style={{ font: 'var(--k-tile-title)', margin: 0 }}>{t(lang, 'details')}</h2>
+              {treadLow && <p className="k-warn-line" role="note">{t(lang, winter ? 'tread_low_winter' : 'tread_low_summer')}</p>}
               <dl className="k-specs">{specs.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            </section>
+          )}
+          {isPhone && !isOwner && (
+            <section className="k-panel k-stack">
+              <h2 style={{ font: 'var(--k-tile-title)', margin: 0 }}>{t(lang, 'phone_check_title')}</h2>
+              <ol className="k-checklist">
+                {(['phone_check_1', 'phone_check_2', 'phone_check_3', 'phone_check_4'] as const).map(k => <li key={k}>{t(lang, k)}</li>)}
+              </ol>
             </section>
           )}
           <section className="k-panel">

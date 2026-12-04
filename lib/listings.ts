@@ -1,6 +1,8 @@
 import { q } from './db'
 import { slugify } from './format'
 import type { Site } from './site'
+import { FIELD_KEY, type AttrFilter } from './fields'
+import { PLACES } from './places'
 
 export type ListingRow = {
   id: string; title: string; description: string; price_cents: number | null; price_type: string
@@ -15,6 +17,12 @@ export const listingUrl = (l: { id: string | number; title: string; category_pat
 export type Filter = {
   categoryIds?: number[]; q?: string
   priceMin?: number; priceMax?: number; city?: string
+  /** Any of these towns (the distance filter). */
+  /** Only these listing ids (alerts check one new listing against a saved search). */
+  ids?: string[]
+  cities?: string[]
+  /** Category-field filters (keys come from the category's own field list). */
+  attrs?: AttrFilter[]
   sort?: 'new' | 'cheap' | 'dear'; limit?: number; offset?: number
 }
 
@@ -29,6 +37,7 @@ export async function findListings(site: Site, visibleIds: number[], f: Filter) 
   const add = (sql: string, v: unknown) => { params.push(v); where.push(sql.replace('?', `$${params.length}`)) }
   if (site.category_paths.length) add('l.category_id = any(?)', visibleIds)
   if (f.categoryIds) add('l.category_id = any(?)', f.categoryIds)
+  if (f.ids) add('l.id::text = any(?)', f.ids)
   if (f.q) {
     params.push(f.q)
     const n = params.length
@@ -37,6 +46,15 @@ export async function findListings(site: Site, visibleIds: number[], f: Filter) 
   if (f.priceMin != null) add('l.price_cents >= ?', Math.round(f.priceMin * 100))
   if (f.priceMax != null) add('l.price_cents <= ?', Math.round(f.priceMax * 100))
   if (f.city) add('l.city = ?', f.city)
+  if (f.cities) add('l.city = any(?)', f.cities)
+  for (const a of f.attrs ?? []) {
+    if (!FIELD_KEY.test(a.key)) continue
+    // Exact match uses the GIN index (jsonb_path_ops); numbers are stored as JSON numbers.
+    if (a.eq != null) add('l.attrs @> ?::jsonb', JSON.stringify({ [a.key]: a.eq }))
+    const n = `(case when jsonb_typeof(l.attrs->'${a.key}') = 'number' then (l.attrs->>'${a.key}')::numeric end)`
+    if (a.min != null) add(`${n} >= ?`, a.min)
+    if (a.max != null) add(`${n} <= ?`, a.max)
+  }
   const order = f.sort === 'cheap' ? 'l.price_cents asc nulls last, l.created_at desc'
     : f.sort === 'dear' ? 'l.price_cents desc nulls last, l.created_at desc'
     : 'l.created_at desc'
@@ -73,5 +91,7 @@ export async function cities(site: Site) {
   const rows = await q<{ city: string }>(
     `select city from listings where status = 'active' and expires_at > now() and city is not null and (not site_only or site_id = $1)
       group by city order by count(*) desc, city`, [site.id])
-  return rows.map(r => r.city)
+  // Known towns first (largest first), then any other town names sellers typed.
+  const known = PLACES.map(p => p.name)
+  return [...known, ...rows.map(r => r.city).filter(c => !known.includes(c))]
 }
