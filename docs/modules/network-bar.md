@@ -1,4 +1,4 @@
-# Module: network bar + account control (v4, 2026-12-03)
+# Module: network bar + account control + measuring (v5, 2026-12-04)
 
 Two shared pieces that must look **identical on every site in the network**:
 
@@ -7,30 +7,33 @@ Two shared pieces that must look **identical on every site in the network**:
 2. **Account control** — the login button / user menu. It is **not** in the bar: it sits in each
    site's own header row, on the same line as the site's logo, because each site has its own
    login and session.
+3. **Measuring** — cookie-free page views, visitors, bots and clicks on the bar ("group navigation"),
+   sent to one collector on app.tvstart.com (see "Measuring").
 
 This file is the single source of truth for look, markup and behaviour (the list itself lives in the
 tvguide admin, see "Where the list comes from"; so does the notice, see "Notice"). Change it here first, then on every site. Other repos keep
 only a pointer to this file (`docs/modules/network-bar.md` → "see margusaume/classifieds").
 
 Reference implementation: kuuluta.ee (`margusaume/classifieds`): `lib/network.ts`,
-`lib/network-bar-loader.mjs`, `app/components/NetworkBar.tsx`, `app/components/AccountControl.tsx`,
+`lib/network-bar-loader.mjs`, `lib/network-measure.mjs`, `app/components/NetworkBar.tsx`, `app/components/AccountControl.tsx`,
 CSS `.k-net*` and `.k-acct*` in `app/globals.css`.
 
 ## Sites using it
 
-| Site | Repo | Bar "current" item | Loader v2 (list + notice) |
-|---|---|---|---|
-| kava.ee (+ other tvguide hosts) | margusaume/tvstart-tvguide | kava (bar switched OFF for now; never shows the notice, see "Notice") | to do |
-| foorumid.ee, arutelu.kanal.ee | margusaume/tvstart-discussions | foorumid | to do |
-| sport.kava.ee | margusaume/sport | sport | to do |
-| kuuluta.ee | margusaume/classifieds | kuuluta (kava turg → kava) | yes (notice in its own `.k-banner`) |
-| nutriscore.hei.ee | margusaume/tvstart-applications-nutriscore | toidukompass | to do |
-| app.tvstart.com | margusaume/tvstart-applications | apps | yes (v1 PR #83, v2 PR #84) |
-| kuhuminna.kanal.ee | margusaume/event | kuhuminna | to do |
-| mangud.hei.ee | margusaume/games | mangud | to do |
+| Site | Repo | Bar "current" item | Loader v2 (list + notice) | Measuring v1 |
+|---|---|---|---|---|
+| kava.ee (+ other tvguide hosts) | margusaume/tvstart-tvguide | kava (bar switched OFF for now; never shows the notice, see "Notice") | to do | to do |
+| foorumid.ee, arutelu.kanal.ee | margusaume/tvstart-discussions | foorumid | to do | to do |
+| sport.kava.ee | margusaume/sport | sport | to do | to do |
+| kuuluta.ee | margusaume/classifieds | kuuluta (kava turg → kava) | yes (notice in its own `.k-banner`) | yes (kava turg measures as `kava`) |
+| nutriscore.hei.ee | margusaume/tvstart-applications-nutriscore | toidukompass | to do | to do |
+| app.tvstart.com | margusaume/tvstart-applications | apps | yes (v1 PR #83, v2 PR #84) | yes + the collector (PR #85) |
+| kuhuminna.kanal.ee | margusaume/event | kuhuminna | to do | to do |
+| mangud.hei.ee | margusaume/games | mangud | to do | to do |
 
 Every site also has the loader `lib/network-bar-loader.mjs` v2 (see "Where the list comes from" and
-"Notice"); the last column says which ones have it already.
+"Notice") and the measuring module `lib/network-measure.mjs` (see "Measuring"); the last two
+columns say which ones have them already.
 
 ## 1. Network bar
 
@@ -279,6 +282,68 @@ DARK .k-acct-pop hr { border-top-color: rgba(255,255,255,.10); }
 ```
 (If a site's header is dark in light mode, use the DARK values for the control there.)
 
+## 3. Measuring (cookie-free, v1)
+
+The owner wants every click on the network bar ("group navigation") logged, plus per-site visitors,
+visits, page views and bot %. All sites send to **one collector** on app.tvstart.com
+(`POST https://app.tvstart.com/api/net/collect`, margusaume/tvstart-applications
+`app/api/net/collect/route.js`); nothing is stored on the sites themselves.
+
+### The module (copy verbatim)
+
+`lib/network-measure.mjs` + `lib/network-measure.test.mjs`, **copied verbatim** from
+margusaume/tvstart-applications (check with `cmp`; never edit a copy, change the reference and
+re-copy everywhere). Add the test to the site's `npm test`.
+
+Two calls, both with the site's own network id (the bar's "current" id, e.g. `'kuuluta'`):
+
+```tsx
+// 1. Server: once per server-rendered HTML page (root layout), user agent from the request headers.
+countServerPage('kuuluta', (await headers()).get('user-agent'))
+
+// 2. Browser: right after the network bar, once per page, no other wrapper.
+<NetworkBar … />
+<script dangerouslySetInnerHTML={{ __html: measureScript('kuuluta') }} />
+```
+- The browser script sends a page view on load and on every in-app navigation (`history.pushState`,
+  back/forward), and one click event for every click on a bar link (`.k-net-sites a`). It uses
+  `navigator.sendBeacon` (fallback `fetch keepalive`), never blocks the page and swallows errors.
+  No cookies, no storage, no ids.
+- The server counter sums served pages and known-bot pages in memory and sends one batch per minute.
+
+**Env var:** `NET_MEASURE_SECRET` — the **same value on every site and on app.tvstart.com**. The
+server batch carries it in the `x-measure-secret` header; without it the site sends no server counts
+(browser views and clicks still work).
+
+**CSP:** a site that sends a Content-Security-Policy must allow the collector in `connect-src`:
+`connect-src … https://app.tvstart.com`, or the browser blocks every beacon. (kuuluta.ee sends no CSP.)
+
+**Referrer policy:** visits are attributed by `document.referrer`. Sites must **not** send
+`Referrer-Policy: no-referrer` (or `<meta name="referrer" content="no-referrer">`) site-wide; keep the
+browser default `strict-origin-when-cross-origin`. Single private pages (login links, admin) may
+still use `no-referrer`.
+
+The collector only accepts known network ids (tvstart-applications `lib/net-collect.mjs` `NET_SITES`):
+a new site in the admin's list also needs its id there.
+
+### What is counted (per site, per day, Europe/Tallinn)
+
+| Count | How |
+|---|---|
+| Page views | browser page views (first load + in-app navigations) from non-bot browsers |
+| Visits, by source | a page view whose referrer is another host (or none): `direct`, `search`, `social`, `other`, or `net:<site id>` for an arrival from another network site |
+| Unique visitors per day | sha256(daily salt + IP + user agent + site); the salt and hashes are deleted after 2 days, the raw IP is never stored |
+| Bot views | browser page views from a bot user agent or with `navigator.webdriver` |
+| Server pages / server bots | HTML pages rendered on the server, and how many came from a known bot user agent (`countServerPage`) |
+| Group navigation clicks | clicks on a bar link: from site id → to host |
+
+Bot % = 1 − human browser views ÷ server pages. Only daily totals are kept; never per visitor.
+
+### Where the totals are shown
+
+The tvguide admin, **Sites → Traffic** (reads `GET https://app.tvstart.com/api/net/stats?days=30`
+with the `x-stats-secret` header).
+
 ## Test cases (run on every site)
 
 1. Bar: 8 links in the admin's order (as in the table above), the current site marked; nothing else in the bar (no login).
@@ -290,6 +355,8 @@ DARK .k-acct-pop hr { border-top-color: rgba(255,255,255,.10); }
 6. No site's own main menu ends with a duplicate "TV-kava" item.
 7. Notice: with the admin's notice on, the strip under the bar shows the text in the page language;
    switched off (or the file unreachable) → no strip at all; the tvguide hosts never show it.
+8. Measuring: loading a page sends one page-view POST to `https://app.tvstart.com/api/net/collect`
+   with the site's id; clicking a bar link sends one click POST; no CSP errors in the console.
 
 ## Login (per site) — kuuluta.ee notes
 
@@ -315,6 +382,10 @@ back to each site.
 
 ## Changelog
 
+- v5 (2026-12-04): measuring added: shared module `lib/network-measure.mjs` (copy verbatim) sends
+  cookie-free page views, visits by source, unique visitors, bot views, server pages/bots and group
+  navigation clicks to app.tvstart.com; `NET_MEASURE_SECRET` on every site; CSP `connect-src
+  https://app.tvstart.com`; no site-wide `no-referrer`; totals in the tvguide admin, Sites → Traffic.
 - v4 (2026-12-03): admin-controlled notice replaces the TEST tag: full-width "Testversioon …" strip
   under the bar, text + on/off from the tvguide admin (`notice` in bar.json); loader v2 adds
   `loadNetworkNotice()` + `noticeText()`; kuuluta shows it in its own `.k-banner`.
